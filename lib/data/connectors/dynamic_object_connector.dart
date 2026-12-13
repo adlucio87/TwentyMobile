@@ -9,6 +9,44 @@ class DynamicObjectConnector {
 
   DynamicObjectConnector({required this.client});
 
+  static bool _isPermissionDenied(OperationException? exception) {
+    if (exception == null) return false;
+    return exception.graphqlErrors.any((error) {
+      final subCode = error.extensions?['subCode']?.toString().toUpperCase();
+      final code = error.extensions?['code']?.toString().toUpperCase();
+      return subCode == 'PERMISSION_DENIED' ||
+          code == 'FORBIDDEN' ||
+          error.message.toLowerCase().contains('permission');
+    });
+  }
+
+  Future<QueryResult> _queryWithRelationFallback({
+    required String Function(bool includeRelations) queryBuilder,
+    required Map<String, dynamic> variables,
+  }) async {
+    final primaryResult = await client.query(
+      QueryOptions(
+        document: parseString(queryBuilder(true)),
+        variables: variables,
+        fetchPolicy: FetchPolicy.networkOnly,
+      ),
+    );
+    if (!primaryResult.hasException ||
+        !_isPermissionDenied(primaryResult.exception)) {
+      return primaryResult;
+    }
+
+    // Retry without RELATION fields so a single restricted relation does not
+    // fail the entire list/detail view for API-key or restricted-role sessions.
+    return client.query(
+      QueryOptions(
+        document: parseString(queryBuilder(false)),
+        variables: variables,
+        fetchPolicy: FetchPolicy.networkOnly,
+      ),
+    );
+  }
+
   Future<({List<DynamicRecord> records, String? endCursor, bool hasNextPage})>
   getRecords(
     ObjectMetadata metadata, {
@@ -16,8 +54,6 @@ class DynamicObjectConnector {
     int pageSize = 20,
     String? after,
   }) async {
-    final query = DynamicQueryBuilder.buildListQuery(metadata);
-    
     // Build a simple search filter on the 'name' field if present
     Map<String, dynamic>? filter;
     if (search != null && search.isNotEmpty) {
@@ -40,17 +76,17 @@ class DynamicObjectConnector {
       }
     }
 
-    final options = QueryOptions(
-      document: parseString(query),
+    final result = await _queryWithRelationFallback(
+      queryBuilder: (includeRelations) => DynamicQueryBuilder.buildListQuery(
+        metadata,
+        includeRelations: includeRelations,
+      ),
       variables: {
         'first': pageSize,
         'filter': ?filter,
         'after': ?after,
       },
-      fetchPolicy: FetchPolicy.networkOnly,
     );
-
-    final result = await client.query(options);
     if (result.hasException) {
       throw Exception(result.exception.toString());
     }
@@ -74,15 +110,13 @@ class DynamicObjectConnector {
   }
 
   Future<DynamicRecord> getRecordById(ObjectMetadata metadata, String id) async {
-    final query = DynamicQueryBuilder.buildDetailQuery(metadata);
-    
-    final options = QueryOptions(
-      document: parseString(query),
-      variables: { 'id': id },
-      fetchPolicy: FetchPolicy.networkOnly,
+    final result = await _queryWithRelationFallback(
+      queryBuilder: (includeRelations) => DynamicQueryBuilder.buildDetailQuery(
+        metadata,
+        includeRelations: includeRelations,
+      ),
+      variables: {'id': id},
     );
-
-    final result = await client.query(options);
     if (result.hasException) {
       throw Exception(result.exception.toString());
     }

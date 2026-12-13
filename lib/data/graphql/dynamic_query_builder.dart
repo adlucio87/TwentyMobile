@@ -11,7 +11,10 @@ class DynamicQueryBuilder {
   static const _skipFieldNames = {'searchVector', 'position'};
 
   /// Convert a FieldMetadata to its GraphQL selection string, or null if unsupported
-  static String? _fieldToGraphql(FieldMetadata field) {
+  static String? _fieldToGraphql(
+    FieldMetadata field, {
+    bool includeRelations = true,
+  }) {
     if (!field.isActive) return null;
     final nameLower = field.name.toLowerCase();
     if (_skipFieldNames.any((s) => nameLower.contains(s))) return null;
@@ -25,13 +28,17 @@ class DynamicQueryBuilder {
     if (type == 'PHONES') return '${field.name} { primaryPhoneNumber primaryPhoneCallingCode }';
     if (type == 'ADDRESS') return '${field.name} { addressStreet1 addressCity addressState addressCountry addressPostcode }';
     if (type == 'RELATION') {
+      if (!includeRelations) return null;
       final nameLower = field.name.toLowerCase();
       
       // Many-to-Many or One-to-Many relations in Twenty return Connection types
       // which cannot be queried with a simple `{ id name }`. We skip them for now.
+      // messageThreadTargets/messageThreads are also skipped because API keys
+      // cannot read per-user email visibility threads (PERMISSION_DENIED).
       const skipConnections = {
         'timelineactivities', 'favorites', 'tasktargets', 'notetargets', 'notes', 'tasks',
-        'attachments', 'messages', 'events', 'comments', 'workflowruns',
+        'attachments', 'messages', 'messagethreads', 'messagethreadtargets',
+        'events', 'comments', 'workflowruns',
         'workflows', 'opportunities', 'people', 'companies', 'tags',
         'messagefolders', 'messagechannelmessageassociations', 'calendareventparticipants',
         'messageparticipants', 'calendarchanneleventassociations', 'blocklists',
@@ -70,9 +77,12 @@ class DynamicQueryBuilder {
   }
 
   /// Build the field selection string for a given object metadata
-  static String buildFieldSelection(ObjectMetadata metadata) {
+  static String buildFieldSelection(
+    ObjectMetadata metadata, {
+    bool includeRelations = true,
+  }) {
     final fields = metadata.fields
-        .map(_fieldToGraphql)
+        .map((f) => _fieldToGraphql(f, includeRelations: includeRelations))
         .where((f) => f != null)
         .cast<String>()
         .toList();
@@ -84,10 +94,16 @@ class DynamicQueryBuilder {
   }
 
   /// Build a list query with pagination and optional filter
-  static String buildListQuery(ObjectMetadata metadata) {
+  static String buildListQuery(
+    ObjectMetadata metadata, {
+    bool includeRelations = true,
+  }) {
     final pluralName = metadata.namePlural;
     final singularCapitalized = metadata.nameSingular[0].toUpperCase() + metadata.nameSingular.substring(1);
-    final fieldSelection = buildFieldSelection(metadata);
+    final fieldSelection = buildFieldSelection(
+      metadata,
+      includeRelations: includeRelations,
+    );
     
     return '''
       query FindMany$singularCapitalized(\$filter: ${singularCapitalized}FilterInput, \$first: Int, \$after: String) {
@@ -104,10 +120,16 @@ class DynamicQueryBuilder {
   }
 
   /// Build a detail query (find by ID)
-  static String buildDetailQuery(ObjectMetadata metadata) {
+  static String buildDetailQuery(
+    ObjectMetadata metadata, {
+    bool includeRelations = true,
+  }) {
     final pluralName = metadata.namePlural;
     final singularCapitalized = metadata.nameSingular[0].toUpperCase() + metadata.nameSingular.substring(1);
-    final fieldSelection = buildFieldSelection(metadata);
+    final fieldSelection = buildFieldSelection(
+      metadata,
+      includeRelations: includeRelations,
+    );
     
     return '''
       query FindOne$singularCapitalized(\$id: UUID!) {
