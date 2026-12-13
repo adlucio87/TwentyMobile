@@ -277,11 +277,21 @@ void main() {
       (tester) async {
     when(mockOAuthService.fetchServerMetadata(any))
         .thenAnswer((_) async => metadataWithRegistration());
-    when(mockOAuthService.tryAutoRegisterClient(any)).thenAnswer(
+    when(
+      mockOAuthService.tryAutoRegisterClient(
+        any,
+        redirectUri: anyNamed('redirectUri'),
+      ),
+    ).thenAnswer(
       (_) async => (clientId: 'auto-registered-id', clientSecret: null),
     );
 
     await pumpScreen(tester);
+
+    verify(mockOAuthService.tryAutoRegisterClient(
+      'https://twentycrm.example.com',
+      redirectUri: OAuthPkceService.defaultRedirectUri,
+    )).called(1);
 
     verify(mockOAuthService.saveClientCredentials(
       'https://twentycrm.example.com',
@@ -302,6 +312,55 @@ void main() {
       redirectUri: anyNamed('redirectUri'),
       mode: anyNamed('mode'),
     ));
+  });
+
+  testWidgets(
+      'auto-registers with the propagator redirect URI on single-workspace self-hosted instances',
+      (tester) async {
+    const propagatorUri =
+        'https://twentycrm.example.com/auth/oauth-propagator/callback';
+    when(mockOAuthService.fetchServerMetadata(any)).thenAnswer(
+      (_) async => OAuthServerMetadata(
+        authorizationEndpoint:
+            Uri.parse('https://twentycrm.example.com/authorize'),
+        tokenEndpoint: Uri.parse('https://twentycrm.example.com/oauth/token'),
+        registrationEndpoint:
+            Uri.parse('https://twentycrm.example.com/oauth/register'),
+        isMultiWorkspaceEnabled: false,
+      ),
+    );
+    when(
+      mockOAuthService.resolveRedirectMode(
+        any,
+        metadata: anyNamed('metadata'),
+      ),
+    ).thenAnswer((_) async => OAuthRedirectMode.instancePropagator);
+    when(
+      mockOAuthService.effectiveRedirectUri(
+        any,
+        mode: OAuthRedirectMode.instancePropagator,
+      ),
+    ).thenAnswer((_) async => propagatorUri);
+    when(
+      mockOAuthService.tryAutoRegisterClient(
+        any,
+        redirectUri: anyNamed('redirectUri'),
+      ),
+    ).thenAnswer(
+      (_) async => (clientId: 'propagator-client-id', clientSecret: null),
+    );
+
+    await pumpScreen(tester);
+
+    verify(mockOAuthService.tryAutoRegisterClient(
+      'https://twentycrm.example.com',
+      redirectUri: propagatorUri,
+    )).called(1);
+    verify(mockOAuthService.saveClientCredentials(
+      'https://twentycrm.example.com',
+      clientId: 'propagator-client-id',
+      clientSecret: null,
+    )).called(1);
   });
 
   testWidgets('blocks an empty client ID with its own message', (tester) async {

@@ -297,9 +297,9 @@ class OAuthPkceService {
   /// Attempts Dynamic Client Registration (RFC 7591) when the instance
   /// advertises a `registration_endpoint`.
   ///
-  /// Returns null on instances without it — for example self-hosted Twenty,
-  /// where `POST /oauth/register` answers 404. The credentials are *not*
-  /// persisted here: the caller decides what to store.
+  /// Returns null on instances without it — for example older self-hosted
+  /// Twenty versions where `POST /oauth/register` answers 404. The credentials
+  /// are *not* persisted here: the caller decides what to store.
   Future<OAuthClientCredentials?> tryAutoRegisterClient(
     String instanceUrl, {
     String redirectUri = defaultRedirectUri,

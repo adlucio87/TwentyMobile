@@ -31,6 +31,7 @@ bool isClientRejection(OAuthException error) {
     'invalid_client_id',
     'unauthorized_client',
     'invalid_client_metadata',
+    'redirect_uri_mismatch',
   };
 
   final code = error.errorCode?.toLowerCase();
@@ -40,6 +41,9 @@ bool isClientRejection(OAuthException error) {
   return message.contains('invalid_client') ||
       message.contains('unknown client') ||
       message.contains('client not found') ||
+      message.contains('redirecturl mismatch') ||
+      message.contains('redirect_uri_mismatch') ||
+      (message.contains('redirect_uri') && message.contains('mismatch')) ||
       (message.contains('client_id') && message.contains('invalid'));
 }
 

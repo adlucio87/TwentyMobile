@@ -123,7 +123,7 @@ class _OAuthLoginScreenState extends ConsumerState<OAuthLoginScreen> {
       // Only worth trying when the instance advertises dynamic registration.
       if ((effectiveClientId == null || effectiveClientId.isEmpty) &&
           metadata?.supportsDynamicRegistration == true) {
-        await _attemptAutoRegistration(url);
+        await _attemptAutoRegistration(url, redirectUri: redirectUri);
       }
     } catch (e) {
       if (!mounted) return;
@@ -162,13 +162,22 @@ class _OAuthLoginScreenState extends ConsumerState<OAuthLoginScreen> {
   /// `ASWebAuthenticationSession` without a user gesture is fragile on iOS and
   /// the user would have no idea why a browser appeared. They tap
   /// "Sign in with Browser" when they are ready.
-  Future<void> _attemptAutoRegistration(String url) async {
+  Future<void> _attemptAutoRegistration(
+    String url, {
+    String? redirectUri,
+  }) async {
     if (!mounted) return;
     setState(() => _isCheckingConfiguration = true);
 
     try {
       final oauthService = ref.read(oauthPkceServiceProvider);
-      final registered = await oauthService.tryAutoRegisterClient(url);
+      final effectiveRedirect = redirectUri ??
+          _effectiveRedirectUri ??
+          await oauthService.effectiveRedirectUri(url);
+      final registered = await oauthService.tryAutoRegisterClient(
+        url,
+        redirectUri: effectiveRedirect,
+      );
 
       if (registered == null) return;
 

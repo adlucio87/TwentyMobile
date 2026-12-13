@@ -394,6 +394,18 @@ void main() {
       );
       expect(isClientRejection(OAuthException('unknown client id')), isTrue);
       expect(isClientRejection(OAuthException('invalid client_id provided')), isTrue);
+      expect(
+        isClientRejection(
+          OAuthException('redirectUrl mismatch for client-1'),
+        ),
+        isTrue,
+      );
+      expect(
+        isClientRejection(
+          OAuthException('mismatch', errorCode: 'redirect_uri_mismatch'),
+        ),
+        isTrue,
+      );
     });
 
     test('is false for unrelated failures that merely mention a client', () {
