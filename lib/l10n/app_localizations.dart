@@ -1796,6 +1796,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the link'**
   String get couldNotOpenLink;
+
+  /// No description provided for @myTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'My Tasks'**
+  String get myTasks;
+
+  /// No description provided for @allTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'All Tasks'**
+  String get allTasks;
+
+  /// No description provided for @taskStatusTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To Do'**
+  String get taskStatusTodo;
+
+  /// No description provided for @taskStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get taskStatusDone;
+
+  /// No description provided for @taskStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get taskStatusAll;
+
+  /// No description provided for @taskDueOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get taskDueOverdue;
+
+  /// No description provided for @taskDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get taskDueToday;
+
+  /// No description provided for @taskDueUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get taskDueUpcoming;
+
+  /// No description provided for @taskDueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get taskDueNone;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
 }
 
 class _AppLocalizationsDelegate

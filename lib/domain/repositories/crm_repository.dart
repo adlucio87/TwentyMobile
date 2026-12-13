@@ -58,7 +58,7 @@ abstract class CRMRepository {
 
 
   // Tasks
-  Future<List<Task>> getTasks({bool? completed});
+  Future<List<Task>> getTasks({bool? completed, bool onlyMine = true});
   Future<List<Task>> getOverdueTasks();
   Future<List<Task>> getTodayTasks();
   Future<List<Task>> getTomorrowTasks();

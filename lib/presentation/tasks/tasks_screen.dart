@@ -27,6 +27,57 @@ class TasksScreen extends ConsumerStatefulWidget {
 }
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Task> _applyLocalFilters(List<Task> tasks, TaskViewFilterState filter) {
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+    final endOfToday = startOfToday.add(const Duration(days: 1));
+    final query = filter.search.trim().toLowerCase();
+
+    return tasks.where((task) {
+      if (filter.status == TaskStatusFilter.todo && task.completed == true) {
+        return false;
+      }
+      if (filter.status == TaskStatusFilter.done && task.completed != true) {
+        return false;
+      }
+
+      final dueAt = task.dueAt?.toLocal();
+      switch (filter.due) {
+        case TaskDueFilter.all:
+          break;
+        case TaskDueFilter.overdue:
+          if (dueAt == null || !dueAt.isBefore(startOfToday)) return false;
+        case TaskDueFilter.today:
+          if (dueAt == null ||
+              dueAt.isBefore(startOfToday) ||
+              !dueAt.isBefore(endOfToday)) {
+            return false;
+          }
+        case TaskDueFilter.upcoming:
+          if (dueAt == null || dueAt.isBefore(endOfToday)) return false;
+        case TaskDueFilter.noDueDate:
+          if (dueAt != null) return false;
+      }
+
+      if (query.isNotEmpty) {
+        final inTitle = task.title.toLowerCase().contains(query);
+        final inBody = task.body?.toLowerCase().contains(query) ?? false;
+        final inContact =
+            task.contactName?.toLowerCase().contains(query) ?? false;
+        if (!inTitle && !inBody && !inContact) return false;
+      }
+
+      return true;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +100,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     });
 
     final tasksAsync = ref.watch(tasksProvider);
-    final isShowingCompleted = ref.watch(taskFilterProvider);
+    final filter = ref.watch(taskViewFilterProvider);
+    final filterNotifier = ref.read(taskViewFilterProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -57,127 +109,292 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isShowingCompleted ? Icons.task_alt : Icons.history,
+              filter.status == TaskStatusFilter.done
+                  ? Icons.task_alt
+                  : Icons.checklist,
               size: 20,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 8),
             Text(
-              isShowingCompleted ? 'Completed Tasks' : 'Recent Tasks',
+              l10n.tasks,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              isShowingCompleted ? Icons.check_box : Icons.check_box_outline_blank,
+          if (filter.hasActiveFilters)
+            IconButton(
+              icon: const Icon(Icons.filter_alt_off),
+              tooltip: l10n.clearFilters,
+              onPressed: () {
+                _searchController.clear();
+                filterNotifier.reset();
+              },
             ),
-            onPressed: () {
-              ref.read(taskFilterProvider.notifier).toggle();
-            },
-            tooltip: l10n.filterCompleted,
-          ),
         ],
       ),
-      body: ConstrainedContent(child: tasksAsync.when(
-        data: (tasks) {
-          if (tasks.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: () async => ref.refresh(tasksProvider.future),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.7,
-                  child: EmptyStateWidget(
-                    icon: isShowingCompleted ? Icons.task_alt : Icons.checklist,
-                    title: isShowingCompleted ? (l10n.noCompletedTasks) : (l10n.allClear),
-                    message: isShowingCompleted
-                        ? (l10n.noCheckedTasksYet)
-                        : (l10n.noPendingTasksAtTheMoment),
+      body: ConstrainedContent(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: TextField(
+                key: const Key('tasks_search_field'),
+                controller: _searchController,
+                onChanged: filterNotifier.setSearch,
+                decoration: InputDecoration(
+                  hintText: l10n.searchTasks,
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: filter.search.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            filterNotifier.setSearch('');
+                          },
+                        )
+                      : null,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.refresh(tasksProvider.future),
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: tasks.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final task = tasks[index];
-                return SwipeActionWrapper(
-                  itemKey: ValueKey('task_${task.id}'),
-                  confirmTitle: l10n.deleteTask,
-                  confirmMessage: l10n.deleteTaskConfirmMessage(task.title),
-                  onDelete: () async {
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    try {
-                      await ref.read(tasksProvider.notifier).deleteTask(task.id);
-                      ref.invalidate(todayNotifierProvider);
-                      if (context.mounted) {
-                        SnackbarHelper.showSuccess(context, 'Task deleted');
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        SnackbarHelper.showError(context, 'Error during deletion');
-                      }
-                    }
-                  },
-                  onEdit: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                      ),
-                      builder: (context) => EditTaskSheet(task: task),
-                    );
-                  },
-                  child: TaskCard(
-                    task: task,
-                    onTap: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                        ),
-                        builder: (context) => EditTaskSheet(task: task),
-                      );
-                    },
-                    onToggleCompletion: (val) async {
-                      if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                      if (val != null) {
-                        ref
-                            .read(tasksProvider.notifier)
-                            .updateTask(task.id, completed: val);
-
-                        if (context.mounted) {
-                          SnackbarHelper.showSuccess(
-                            context,
-                            val ? 'Task completed' : 'Task restored',
-                          );
-                        }
-                      }
-                    },
-                  ),
-                );
-              },
             ),
-          );
-        },
-        loading: () => const ListSkeleton(),
-        error: (err, stack) => ErrorStateWidget(
-          title: 'Loading error',
-          message: err.toString().replaceAll('Exception: ', ''),
-          onRetry: () {
-            ref.invalidate(tasksProvider);
-          },
+            SizedBox(
+              height: 48,
+              child: ListView(
+                key: const Key('tasks_filter_bar'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  ChoiceChip(
+                    label: Text(l10n.myTasks),
+                    selected: filter.scope == TaskScopeFilter.mine,
+                    onSelected: (_) =>
+                        filterNotifier.setScope(TaskScopeFilter.mine),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text(l10n.allTasks),
+                    selected: filter.scope == TaskScopeFilter.all,
+                    onSelected: (_) =>
+                        filterNotifier.setScope(TaskScopeFilter.all),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    child: VerticalDivider(width: 1),
+                  ),
+                  ChoiceChip(
+                    label: Text(l10n.taskStatusTodo),
+                    selected: filter.status == TaskStatusFilter.todo,
+                    onSelected: (_) =>
+                        filterNotifier.setStatus(TaskStatusFilter.todo),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text(l10n.taskStatusDone),
+                    selected: filter.status == TaskStatusFilter.done,
+                    onSelected: (_) =>
+                        filterNotifier.setStatus(TaskStatusFilter.done),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text(l10n.taskStatusAll),
+                    selected: filter.status == TaskStatusFilter.all,
+                    onSelected: (_) =>
+                        filterNotifier.setStatus(TaskStatusFilter.all),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    child: VerticalDivider(width: 1),
+                  ),
+                  FilterChip(
+                    label: Text(l10n.taskDueOverdue),
+                    selected: filter.due == TaskDueFilter.overdue,
+                    onSelected: (selected) => filterNotifier.setDue(
+                      selected ? TaskDueFilter.overdue : TaskDueFilter.all,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    label: Text(l10n.taskDueToday),
+                    selected: filter.due == TaskDueFilter.today,
+                    onSelected: (selected) => filterNotifier.setDue(
+                      selected ? TaskDueFilter.today : TaskDueFilter.all,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    label: Text(l10n.taskDueUpcoming),
+                    selected: filter.due == TaskDueFilter.upcoming,
+                    onSelected: (selected) => filterNotifier.setDue(
+                      selected ? TaskDueFilter.upcoming : TaskDueFilter.all,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    label: Text(l10n.taskDueNone),
+                    selected: filter.due == TaskDueFilter.noDueDate,
+                    onSelected: (selected) => filterNotifier.setDue(
+                      selected ? TaskDueFilter.noDueDate : TaskDueFilter.all,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: tasksAsync.when(
+                data: (rawTasks) {
+                  final tasks = _applyLocalFilters(rawTasks, filter);
+                  if (tasks.isEmpty) {
+                    final hasLocalFilter = filter.search.trim().isNotEmpty ||
+                        filter.due != TaskDueFilter.all;
+                    final isDoneOnly = filter.status == TaskStatusFilter.done;
+                    return RefreshIndicator(
+                      onRefresh: () async => ref.refresh(tasksProvider.future),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.6,
+                          child: EmptyStateWidget(
+                            icon: hasLocalFilter
+                                ? Icons.search_off
+                                : (isDoneOnly
+                                    ? Icons.task_alt
+                                    : Icons.checklist),
+                            title: hasLocalFilter
+                                ? l10n.noTasksFound
+                                : (isDoneOnly
+                                    ? l10n.noCompletedTasks
+                                    : l10n.allClear),
+                            message: hasLocalFilter
+                                ? l10n.noResultsMatchSearch
+                                : (isDoneOnly
+                                    ? l10n.noCheckedTasksYet
+                                    : l10n.noPendingTasksAtTheMoment),
+                            actionLabel: filter.hasActiveFilters
+                                ? l10n.clearFilters
+                                : null,
+                            onActionPressed: filter.hasActiveFilters
+                                ? () {
+                                    _searchController.clear();
+                                    filterNotifier.reset();
+                                  }
+                                : null,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () async => ref.refresh(tasksProvider.future),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: tasks.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final task = tasks[index];
+                        return SwipeActionWrapper(
+                          itemKey: ValueKey('task_${task.id}'),
+                          confirmTitle: l10n.deleteTask,
+                          confirmMessage:
+                              l10n.deleteTaskConfirmMessage(task.title),
+                          onDelete: () async {
+                            if (!await DemoUtils.checkDemoAction(context, ref)) {
+                              return;
+                            }
+                            try {
+                              await ref
+                                  .read(tasksProvider.notifier)
+                                  .deleteTask(task.id);
+                              ref.invalidate(todayNotifierProvider);
+                              if (context.mounted) {
+                                SnackbarHelper.showSuccess(
+                                  context,
+                                  'Task deleted',
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                SnackbarHelper.showError(
+                                  context,
+                                  'Error during deletion',
+                                );
+                              }
+                            }
+                          },
+                          onEdit: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(20),
+                                ),
+                              ),
+                              builder: (context) => EditTaskSheet(task: task),
+                            );
+                          },
+                          child: TaskCard(
+                            task: task,
+                            onTap: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(20),
+                                  ),
+                                ),
+                                builder: (context) => EditTaskSheet(task: task),
+                              );
+                            },
+                            onToggleCompletion: (val) async {
+                              if (!await DemoUtils.checkDemoAction(
+                                context,
+                                ref,
+                              )) {
+                                return;
+                              }
+                              if (val != null) {
+                                ref
+                                    .read(tasksProvider.notifier)
+                                    .updateTask(task.id, completed: val);
+
+                                if (context.mounted) {
+                                  SnackbarHelper.showSuccess(
+                                    context,
+                                    val ? 'Task completed' : 'Task restored',
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+                loading: () => const ListSkeleton(),
+                error: (err, stack) => ErrorStateWidget(
+                  title: 'Loading error',
+                  message: err.toString().replaceAll('Exception: ', ''),
+                  onRetry: () {
+                    ref.invalidate(tasksProvider);
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
-      )),
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.addTask,
         onPressed: () async {

@@ -281,5 +281,15 @@
   "contactSupportSubtitle": "सीधे प्रतिक्रिया या प्रश्न भेजें",
   "sourceCodeAndCommunity": "स्रोत कोड और चर्चाएँ",
   "sourceCodeAndCommunitySubtitle": "GitHub पर TwentyMobile देखें",
-  "couldNotOpenLink": "लिंक खोला नहीं जा सका"
+  "couldNotOpenLink": "लिंक खोला नहीं जा सका",
+  "myTasks": "मेरे कार्य",
+  "allTasks": "सभी कार्य",
+  "taskStatusTodo": "बाकी",
+  "taskStatusDone": "पूर्ण",
+  "taskStatusAll": "सभी",
+  "taskDueOverdue": "अतिदेय",
+  "taskDueToday": "आज",
+  "taskDueUpcoming": "आगामी",
+  "taskDueNone": "बिना तिथि",
+  "clearFilters": "फ़िल्टर साफ़ करें"
 }

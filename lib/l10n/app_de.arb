@@ -281,5 +281,15 @@
   "contactSupportSubtitle": "Feedback oder Fragen direkt senden",
   "sourceCodeAndCommunity": "Quellcode & Diskussionen",
   "sourceCodeAndCommunitySubtitle": "TwentyMobile auf GitHub besuchen",
-  "couldNotOpenLink": "Link konnte nicht geöffnet werden"
+  "couldNotOpenLink": "Link konnte nicht geöffnet werden",
+  "myTasks": "Meine Aufgaben",
+  "allTasks": "Alle Aufgaben",
+  "taskStatusTodo": "Offen",
+  "taskStatusDone": "Erledigt",
+  "taskStatusAll": "Alle",
+  "taskDueOverdue": "Überfällig",
+  "taskDueToday": "Heute",
+  "taskDueUpcoming": "Anstehend",
+  "taskDueNone": "Ohne Datum",
+  "clearFilters": "Filter zurücksetzen"
 }

@@ -897,4 +897,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Impossible d\'ouvrir le lien';
+
+  @override
+  String get myTasks => 'Mes tâches';
+
+  @override
+  String get allTasks => 'Toutes les tâches';
+
+  @override
+  String get taskStatusTodo => 'À faire';
+
+  @override
+  String get taskStatusDone => 'Terminées';
+
+  @override
+  String get taskStatusAll => 'Toutes';
+
+  @override
+  String get taskDueOverdue => 'En retard';
+
+  @override
+  String get taskDueToday => 'Aujourd\'hui';
+
+  @override
+  String get taskDueUpcoming => 'À venir';
+
+  @override
+  String get taskDueNone => 'Sans date';
+
+  @override
+  String get clearFilters => 'Réinitialiser les filtres';
 }

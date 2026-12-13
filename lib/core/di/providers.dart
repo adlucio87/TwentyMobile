@@ -748,21 +748,79 @@ class Companies extends _$Companies {
   }
 }
 
-@riverpod
-class TaskFilter extends _$TaskFilter {
-  @override
-  bool build() => false; // false = TODO, true = DONE
+enum TaskStatusFilter { todo, done, all }
 
-  void toggle() => state = !state;
+enum TaskScopeFilter { mine, all }
+
+enum TaskDueFilter { all, overdue, today, upcoming, noDueDate }
+
+class TaskViewFilterState {
+  final TaskStatusFilter status;
+  final TaskScopeFilter scope;
+  final TaskDueFilter due;
+  final String search;
+
+  const TaskViewFilterState({
+    this.status = TaskStatusFilter.todo,
+    this.scope = TaskScopeFilter.mine,
+    this.due = TaskDueFilter.all,
+    this.search = '',
+  });
+
+  bool get hasActiveFilters =>
+      status != TaskStatusFilter.todo ||
+      scope != TaskScopeFilter.mine ||
+      due != TaskDueFilter.all ||
+      search.trim().isNotEmpty;
+
+  TaskViewFilterState copyWith({
+    TaskStatusFilter? status,
+    TaskScopeFilter? scope,
+    TaskDueFilter? due,
+    String? search,
+  }) {
+    return TaskViewFilterState(
+      status: status ?? this.status,
+      scope: scope ?? this.scope,
+      due: due ?? this.due,
+      search: search ?? this.search,
+    );
+  }
+}
+
+@riverpod
+class TaskViewFilter extends _$TaskViewFilter {
+  @override
+  TaskViewFilterState build() => const TaskViewFilterState();
+
+  void setStatus(TaskStatusFilter status) =>
+      state = state.copyWith(status: status);
+
+  void setScope(TaskScopeFilter scope) => state = state.copyWith(scope: scope);
+
+  void setDue(TaskDueFilter due) => state = state.copyWith(due: due);
+
+  void setSearch(String search) => state = state.copyWith(search: search);
+
+  void reset() => state = const TaskViewFilterState();
 }
 
 @riverpod
 class Tasks extends _$Tasks {
   @override
   FutureOr<List<Task>> build() async {
-    final filter = ref.watch(taskFilterProvider);
+    final status = ref.watch(taskViewFilterProvider.select((f) => f.status));
+    final scope = ref.watch(taskViewFilterProvider.select((f) => f.scope));
     final repo = await ref.watch(crmRepositoryProvider.future);
-    return repo.getTasks(completed: filter);
+    final completed = switch (status) {
+      TaskStatusFilter.todo => false,
+      TaskStatusFilter.done => true,
+      TaskStatusFilter.all => null,
+    };
+    return repo.getTasks(
+      completed: completed,
+      onlyMine: scope == TaskScopeFilter.mine,
+    );
   }
 
   Future<Task> addTask(
@@ -822,10 +880,14 @@ class Tasks extends _$Tasks {
     if (currentState != null) {
       final index = currentState.indexWhere((t) => t.id == id);
       if (index != -1) {
-        final currentFilter = ref.read(taskFilterProvider);
-        if (completed != null && completed != currentFilter) {
-          // Se lo stato di completamento è cambiato ed è diverso dal filtro attivo,
-          // rimuovi il task dalla lista attiva.
+        final statusFilter = ref.read(taskViewFilterProvider).status;
+        final matchesFilter = switch (statusFilter) {
+          TaskStatusFilter.all => true,
+          TaskStatusFilter.todo => completed != true,
+          TaskStatusFilter.done => completed != false,
+        };
+        if (completed != null && !matchesFilter) {
+          // Remove from the active list when status no longer matches the filter.
           final newList = [...currentState];
           newList.removeAt(index);
           state = AsyncValue.data(newList);

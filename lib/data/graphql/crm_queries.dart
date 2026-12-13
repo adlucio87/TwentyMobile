@@ -352,11 +352,11 @@ String getTomorrowTasksQuery(String conditions) => '''
     ''';
 
 const String getTasksQuery = r'''
-      query GetTasks($filter: TaskFilterInput) {
-        tasks(filter: $filter, orderBy: { dueAt: AscNullsLast }) {
+      query GetTasks($filter: TaskFilterInput, $first: Int, $after: String) {
+        tasks(filter: $filter, first: $first, after: $after, orderBy: { dueAt: AscNullsLast }) {
           edges {
             node {
-              id title bodyV2 { blocknote } status dueAt createdAt
+              id title bodyV2 { blocknote } status dueAt assigneeId createdAt
               taskTargets { edges { node {
                 targetPersonId targetPerson { id name { firstName lastName } }
                 targetCompanyId targetCompany { id name }
@@ -364,6 +364,7 @@ const String getTasksQuery = r'''
               } } }
             }
           }
+          pageInfo { hasNextPage endCursor }
         }
       }
     ''';

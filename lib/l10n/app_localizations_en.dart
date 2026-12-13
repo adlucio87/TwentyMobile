@@ -886,6 +886,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Could not open the link';
+
+  @override
+  String get myTasks => 'My Tasks';
+
+  @override
+  String get allTasks => 'All Tasks';
+
+  @override
+  String get taskStatusTodo => 'To Do';
+
+  @override
+  String get taskStatusDone => 'Completed';
+
+  @override
+  String get taskStatusAll => 'All';
+
+  @override
+  String get taskDueOverdue => 'Overdue';
+
+  @override
+  String get taskDueToday => 'Today';
+
+  @override
+  String get taskDueUpcoming => 'Upcoming';
+
+  @override
+  String get taskDueNone => 'No date';
+
+  @override
+  String get clearFilters => 'Clear filters';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1770,4 +1800,34 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get couldNotOpenLink => 'Could not open the link';
+
+  @override
+  String get myTasks => 'My Tasks';
+
+  @override
+  String get allTasks => 'All Tasks';
+
+  @override
+  String get taskStatusTodo => 'To Do';
+
+  @override
+  String get taskStatusDone => 'Completed';
+
+  @override
+  String get taskStatusAll => 'All';
+
+  @override
+  String get taskDueOverdue => 'Overdue';
+
+  @override
+  String get taskDueToday => 'Today';
+
+  @override
+  String get taskDueUpcoming => 'Upcoming';
+
+  @override
+  String get taskDueNone => 'No date';
+
+  @override
+  String get clearFilters => 'Clear filters';
 }

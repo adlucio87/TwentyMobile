@@ -149,6 +149,71 @@ void main() {
       expect(tasks.first.completed, isFalse);
     });
 
+    test('TwentyTaskRepository.getTasks with onlyMine: false omits assigneeId and paginates', () async {
+      final taskRepo = TwentyTaskRepository(baseConnector);
+
+      when(mockAuthService.isTokenExpired()).thenAnswer((_) async => false);
+      when(mockStorageService.read(key: 'auth_method')).thenAnswer((_) async => 'oauth');
+      when(mockStorageService.read(key: 'current_member_id')).thenAnswer((_) async => 'member-1');
+
+      var callCount = 0;
+      when(mockClient.query(any)).thenAnswer((invocation) async {
+        callCount++;
+        final options = invocation.positionalArguments.first as QueryOptions;
+        expect(options.variables['filter'], isNull);
+
+        if (callCount == 1) {
+          expect(options.variables['after'], isNull);
+          return QueryResult(
+            source: QueryResultSource.network,
+            options: options,
+            data: {
+              'tasks': {
+                'edges': [
+                  {
+                    'node': {
+                      'id': 'task-1',
+                      'title': 'Team task 1',
+                      'status': 'TODO',
+                      'assigneeId': 'member-2',
+                    }
+                  }
+                ],
+                'pageInfo': {'hasNextPage': true, 'endCursor': 'cursor-1'},
+              }
+            },
+          );
+        }
+
+        expect(options.variables['after'], 'cursor-1');
+        return QueryResult(
+          source: QueryResultSource.network,
+          options: options,
+          data: {
+            'tasks': {
+              'edges': [
+                {
+                  'node': {
+                    'id': 'task-2',
+                    'title': 'Team task 2',
+                    'status': 'DONE',
+                    'assigneeId': 'member-3',
+                  }
+                }
+              ],
+              'pageInfo': {'hasNextPage': false, 'endCursor': null},
+            }
+          },
+        );
+      });
+
+      final tasks = await taskRepo.getTasks(onlyMine: false);
+      expect(callCount, 2);
+      expect(tasks.length, 2);
+      expect(tasks[0].assigneeId, 'member-2');
+      expect(tasks[1].completed, isTrue);
+    });
+
     test('TwentyNoteRepository can be instantiated and used independently', () async {
       final noteRepo = TwentyNoteRepository(baseConnector);
 

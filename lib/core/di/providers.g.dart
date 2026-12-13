@@ -1006,22 +1006,22 @@ final companiesProvider =
     );
 
 typedef _$Companies = AsyncNotifier<List<Company>>;
-String _$taskFilterHash() => r'44791578439545964641fee9fbfdadc6fa4f5072';
+String _$taskViewFilterHash() => r'44791578439545964641fee9fbfdadc6fa4f5072';
 
-/// See also [TaskFilter].
-@ProviderFor(TaskFilter)
-final taskFilterProvider =
-    AutoDisposeNotifierProvider<TaskFilter, bool>.internal(
-      TaskFilter.new,
-      name: r'taskFilterProvider',
+/// See also [TaskViewFilter].
+@ProviderFor(TaskViewFilter)
+final taskViewFilterProvider =
+    AutoDisposeNotifierProvider<TaskViewFilter, TaskViewFilterState>.internal(
+      TaskViewFilter.new,
+      name: r'taskViewFilterProvider',
       debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
           ? null
-          : _$taskFilterHash,
+          : _$taskViewFilterHash,
       dependencies: null,
       allTransitiveDependencies: null,
     );
 
-typedef _$TaskFilter = AutoDisposeNotifier<bool>;
+typedef _$TaskViewFilter = AutoDisposeNotifier<TaskViewFilterState>;
 String _$tasksHash() => r'7965d886a86afd8c3d5f3305963edc7bfdfbb817';
 
 /// See also [Tasks].

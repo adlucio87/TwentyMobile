@@ -514,9 +514,15 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
           as _i7.Future<void>);
 
   @override
-  _i7.Future<List<_i5.Task>> getTasks({bool? completed}) =>
+  _i7.Future<List<_i5.Task>> getTasks({
+    bool? completed,
+    bool? onlyMine = true,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#getTasks, [], {#completed: completed}),
+            Invocation.method(#getTasks, [], {
+              #completed: completed,
+              #onlyMine: onlyMine,
+            }),
             returnValue: _i7.Future<List<_i5.Task>>.value(<_i5.Task>[]),
             returnValueForMissingStub: _i7.Future<List<_i5.Task>>.value(
               <_i5.Task>[],

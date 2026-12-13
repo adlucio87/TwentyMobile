@@ -888,4 +888,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'लिंक खोला नहीं जा सका';
+
+  @override
+  String get myTasks => 'मेरे कार्य';
+
+  @override
+  String get allTasks => 'सभी कार्य';
+
+  @override
+  String get taskStatusTodo => 'बाकी';
+
+  @override
+  String get taskStatusDone => 'पूर्ण';
+
+  @override
+  String get taskStatusAll => 'सभी';
+
+  @override
+  String get taskDueOverdue => 'अतिदेय';
+
+  @override
+  String get taskDueToday => 'आज';
+
+  @override
+  String get taskDueUpcoming => 'आगामी';
+
+  @override
+  String get taskDueNone => 'बिना तिथि';
+
+  @override
+  String get clearFilters => 'फ़िल्टर साफ़ करें';
 }

@@ -212,8 +212,8 @@ class TwentyConnector implements CRMRepository {
 
   // ── Tasks ──
   @override
-  Future<List<Task>> getTasks({bool? completed}) =>
-      _tasks.getTasks(completed: completed);
+  Future<List<Task>> getTasks({bool? completed, bool onlyMine = true}) =>
+      _tasks.getTasks(completed: completed, onlyMine: onlyMine);
 
   @override
   Future<List<Task>> getOverdueTasks() => _tasks.getOverdueTasks();

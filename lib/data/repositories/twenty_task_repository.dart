@@ -116,10 +116,10 @@ class TwentyTaskRepository {
         .toList();
   }
 
-  Future<List<Task>> getTasks({bool? completed}) async {
+  Future<List<Task>> getTasks({bool? completed, bool onlyMine = true}) async {
     const String query = getTasksQuery;
 
-    final memberId = await _base.getCurrentMemberId();
+    final memberId = onlyMine ? await _base.getCurrentMemberId() : null;
 
     final List<Map<String, dynamic>> conditions = [];
     if (completed != null) {
@@ -136,21 +136,41 @@ class TwentyTaskRepository {
           : {'and': conditions};
     }
 
-    final QueryOptions options = QueryOptions(
-      document: parseString(query),
-      variables: {'filter': ?filter},
-      fetchPolicy: FetchPolicy.networkOnly,
-    );
+    final allTasks = <Task>[];
+    String? after;
+    const pageSize = 100;
+    const maxPages = 10;
 
-    final QueryResult result = await _base.queryWithRefresh(options);
-    _base.handleResultException(result);
+    for (var page = 0; page < maxPages; page++) {
+      final QueryOptions options = QueryOptions(
+        document: parseString(query),
+        variables: {
+          'filter': ?filter,
+          'first': pageSize,
+          'after': ?after,
+        },
+        fetchPolicy: FetchPolicy.networkOnly,
+      );
 
-    final edges = result.data?['tasks']?['edges'] as List?;
-    if (edges == null) return [];
+      final QueryResult result = await _base.queryWithRefresh(options);
+      _base.handleResultException(result);
 
-    return edges
-        .map((e) => Task.fromTwenty(e['node'] as Map<String, dynamic>))
-        .toList();
+      final tasksData = result.data?['tasks'] as Map<String, dynamic>?;
+      final edges = tasksData?['edges'] as List?;
+      if (edges == null || edges.isEmpty) break;
+
+      allTasks.addAll(
+        edges.map((e) => Task.fromTwenty(e['node'] as Map<String, dynamic>)),
+      );
+
+      final pageInfo = tasksData?['pageInfo'] as Map<String, dynamic>?;
+      final hasNextPage = pageInfo?['hasNextPage'] as bool? ?? false;
+      final endCursor = pageInfo?['endCursor'] as String?;
+      if (!hasNextPage || endCursor == null || endCursor.isEmpty) break;
+      after = endCursor;
+    }
+
+    return allTasks;
   }
 
   Future<Task> createTask({
