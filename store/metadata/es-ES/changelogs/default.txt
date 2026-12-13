@@ -1,5 +1,5 @@
-• Nueva identidad visual y cambio de marca a Venti (Mobile CRM para Twenty).
-• Soporte mejorado para autenticación OAuth 2.0 PKCE y SSO.
-• Mayor velocidad de sincronización con Twenty CRM.
-• Optimizaciones para el escáner de tarjetas de visita.
-• Mejoras en la interfaz de usuario y mayor estabilidad.
+• Nueva identidad visual y cambio de marca a Venti.
+• Actualización de privacidad y compatibilidad ampliada en teléfonos, tabletas y ordenadores.
+• Corrección de errores, optimización del rendimiento y mayor estabilidad.
+
+¿Te gusta Venti? ¡Déjanos una reseña de 5 estrellas! ⭐⭐⭐⭐⭐

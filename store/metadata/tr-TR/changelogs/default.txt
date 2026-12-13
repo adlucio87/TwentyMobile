@@ -1,5 +1,5 @@
-• Yeni görsel kimlik ve Venti (Twenty için Mobile CRM) olarak yeniden markalama.
-• Gelişmiş OAuth 2.0 PKCE ve SSO kimlik doğrulama desteği.
-• Twenty CRM senkronizasyon performansında iyileştirmeler.
-• Kartvizit tarayıcısı için optimizasyonlar.
-• Kullanıcı arayüzü iyileştirmeleri ve artırılmış kararlılık.
+• Yeni görsel kimlik ve Venti olarak yeniden markalama.
+• Güncellenen gizlilik bağlantıları ve telefon, tablet ile masaüstü cihazlarda genişletilmiş uyumluluk.
+• Hata düzeltmeleri, performans iyileştirmeleri ve gelişmiş kararlılık.
+
+Venti'i beğendiniz mi? Bize 5 yıldızlı bir değerlendirme bırakın! ⭐⭐⭐⭐⭐
