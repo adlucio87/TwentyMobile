@@ -78,8 +78,24 @@ class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.darkSurfaceHigh,
-      labelStyle: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 13),
-      side: const BorderSide(color: AppColors.darkBorder),
+      selectedColor: AppColors.darkPrimary,
+      secondarySelectedColor: AppColors.darkPrimary,
+      checkmarkColor: AppColors.darkOnPrimary,
+      labelStyle: const TextStyle(
+        color: AppColors.darkTextPrimary,
+        fontSize: 13,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        color: AppColors.darkOnPrimary,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return const BorderSide(color: AppColors.darkPrimary);
+        }
+        return const BorderSide(color: AppColors.darkBorder);
+      }),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     dividerTheme: const DividerThemeData(
@@ -169,8 +185,24 @@ class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.lightSurfaceHigh,
-      labelStyle: const TextStyle(color: AppColors.lightTextPrimary, fontSize: 13),
-      side: const BorderSide(color: AppColors.lightBorder),
+      selectedColor: AppColors.lightPrimary,
+      secondarySelectedColor: AppColors.lightPrimary,
+      checkmarkColor: AppColors.lightOnPrimary,
+      labelStyle: const TextStyle(
+        color: AppColors.lightTextPrimary,
+        fontSize: 13,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        color: AppColors.lightOnPrimary,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return const BorderSide(color: AppColors.lightPrimary);
+        }
+        return const BorderSide(color: AppColors.lightBorder);
+      }),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     dividerTheme: const DividerThemeData(
