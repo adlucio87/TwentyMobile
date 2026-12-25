@@ -2,20 +2,22 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    if let registrar = self.registrar(forPlugin: "IosContactsProviderPlugin") {
-      IosContactsProviderPlugin.register(with: registrar.messenger())
-    } else if let controller = window?.rootViewController as? FlutterViewController {
-      IosContactsProviderPlugin.register(with: controller.binaryMessenger)
-    }
-    if #available(iOS 10.0, *) {
-      UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
-    }
+    // Must be set before launch ends, or the tap that opened the app is lost.
+    UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // With the UIScene lifecycle the engine starts after launch, so plugins are
+  // registered here and not in didFinishLaunchingWithOptions.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IosContactsProviderPlugin") {
+      IosContactsProviderPlugin.register(with: registrar.messenger())
+    }
   }
 }
