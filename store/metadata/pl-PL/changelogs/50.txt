@@ -1,0 +1,6 @@
+• Nowość: szanse sprzedaży z lejkiem, notatkami i zadaniami.
+• Konfigurowalny dolny pasek i odświeżony wygląd.
+• Naprawiono logowanie e-mail, 2FA i Google/SSO w nowszych wersjach Twenty.
+• Skanowanie wizytówek z Kontaktów, teraz z firmą i stanowiskiem.
+
+Podoba Ci się Venti? Zostaw nam ocenę 5 gwiazdek! ⭐⭐⭐⭐⭐

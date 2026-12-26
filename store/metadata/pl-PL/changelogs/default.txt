@@ -1,5 +1,6 @@
-• Nowa tożsamość wizualna i rebranding na Venti.
-• Zaktualizowana polityka prywatności oraz szersza kompatybilność na telefonach, tabletach i komputerach.
-• Poprawki błędów, optymalizacja wydajności i większa stabilność.
+• Nowość: szanse sprzedaży z lejkiem, notatkami i zadaniami.
+• Konfigurowalny dolny pasek i odświeżony wygląd.
+• Naprawiono logowanie e-mail, 2FA i Google/SSO w nowszych wersjach Twenty.
+• Skanowanie wizytówek z Kontaktów, teraz z firmą i stanowiskiem.
 
 Podoba Ci się Venti? Zostaw nam ocenę 5 gwiazdek! ⭐⭐⭐⭐⭐

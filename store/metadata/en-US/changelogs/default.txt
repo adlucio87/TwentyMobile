@@ -1,5 +1,6 @@
-• New visual identity and rebranding to Venti.
-• Updated privacy policy links and expanded compatibility across phones, tablets, and desktops.
-• Bug fixes, performance improvements, and increased overall stability.
+• New Opportunities: manage your pipeline, linked notes and tasks.
+• Customizable bottom bar and refreshed design.
+• Fixed email, 2FA and Google/SSO sign-in on recent Twenty versions.
+• Business card scan from Contacts, now saving company and job title.
 
 Enjoying Venti? Please leave us a 5-star review! ⭐⭐⭐⭐⭐

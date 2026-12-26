@@ -1,5 +1,6 @@
-• Nova identidade visual e rebranding para Venti.
-• Política de privacidade atualizada e compatibilidade ampliada para celulares, tablets e desktops.
-• Correções de erros, melhorias de desempenho e maior estabilidade.
+• Novas Oportunidades: gerencie seu pipeline, notas e tarefas vinculadas.
+• Barra inferior personalizável e visual renovado.
+• Corrigido o login com e-mail, 2FA e Google/SSO em versões recentes do Twenty.
+• Leitura de cartões de visita em Contatos, agora com empresa e cargo.
 
 Gostando do Venti? Deixe uma avaliação de 5 estrelas! ⭐⭐⭐⭐⭐

@@ -1,0 +1,6 @@
+• Nuove Opportunità: gestisci pipeline, note e attività collegate.
+• Barra inferiore personalizzabile e design rinnovato.
+• Corretto l'accesso con email, 2FA e Google/SSO sulle versioni recenti di Twenty.
+• Scansione biglietti da visita da Contatti, ora con azienda e ruolo.
+
+Ti piace Venti? Lasciaci una recensione a 5 stelle! ⭐⭐⭐⭐⭐

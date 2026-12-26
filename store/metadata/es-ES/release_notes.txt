@@ -1,5 +1,6 @@
-• Nueva identidad visual y cambio de marca a Venti.
-• Actualización de privacidad y compatibilidad ampliada en teléfonos, tabletas y ordenadores.
-• Corrección de errores, optimización del rendimiento y mayor estabilidad.
+• Nuevas Oportunidades: gestiona tu pipeline, notas y tareas vinculadas.
+• Barra inferior personalizable y diseño renovado.
+• Corregido el acceso con correo, 2FA y Google/SSO en versiones recientes de Twenty.
+• Escaneo de tarjetas desde Contactos, ahora con empresa y cargo.
 
 ¿Te gusta Venti? ¡Déjanos una reseña de 5 estrellas! ⭐⭐⭐⭐⭐
