@@ -100,6 +100,86 @@ void main() {
     });
   });
 
+  // Issue #56: recent servers answer 403 to the app's custom scheme.
+  group('propagator probe', () {
+    Future<OAuthServerMetadata?> metadataWhenPropagatorAnswers(
+      http.Response answer,
+    ) =>
+        OAuthTokenClient(
+          httpClient: MockClient((request) async {
+            switch (request.url.path) {
+              case '/.well-known/oauth-authorization-server':
+                return http.Response(
+                  jsonEncode({
+                    'authorization_endpoint': 'https://crm.example.com/authorize',
+                    'token_endpoint': 'https://crm.example.com/oauth/token',
+                  }),
+                  200,
+                );
+              case '/client-config':
+                return http.Response(
+                  jsonEncode({'isMultiWorkspaceEnabled': false}),
+                  200,
+                );
+              case '/auth/oauth-propagator/callback':
+                expect(request.followRedirects, isFalse);
+                expect(
+                  request.url.queryParameters['state'],
+                  'pocketcrm://oauth/callback',
+                );
+                return answer;
+              default:
+                return http.Response('Not Found', 404);
+            }
+          }),
+        ).fetchMetadata('https://crm.example.com');
+
+    test('detects a propagator that forwards to the app', () async {
+      final metadata = await metadataWhenPropagatorAnswers(
+        http.Response('', 302, headers: {
+          'location': 'pocketcrm://oauth/callback?code=probe',
+        }),
+      );
+      expect(metadata!.propagatorForwardsToApp, isTrue);
+    });
+
+    test('detects a propagator that refuses the custom scheme', () async {
+      final metadata =
+          await metadataWhenPropagatorAnswers(http.Response('{}', 403));
+      expect(metadata!.propagatorForwardsToApp, isFalse);
+    });
+
+    test('an unrelated redirect stays unknown', () async {
+      final metadata = await metadataWhenPropagatorAnswers(
+        http.Response('', 302, headers: {'location': 'https://sso.example.com'}),
+      );
+      expect(metadata!.propagatorForwardsToApp, isNull);
+    });
+  });
+
+  group('isRedirectUriRegistered', () {
+    Future<bool?> check(http.Response answer) => OAuthTokenClient(
+          httpClient: MockClient((request) async {
+            expect(request.url.path, '/oauth/register/client-1');
+            return answer;
+          }),
+        ).isRedirectUriRegistered(
+          instanceUrl: 'https://crm.example.com',
+          clientId: 'client-1',
+          redirectUri: 'https://app.example.com/cb',
+        );
+
+    test('compares the registered URIs, null when the server cannot tell',
+        () async {
+      http.Response registered(String uri) =>
+          http.Response(jsonEncode({'redirect_uris': [uri]}), 200);
+
+      expect(await check(registered('https://app.example.com/cb')), isTrue);
+      expect(await check(registered('https://other.example.com')), isFalse);
+      expect(await check(http.Response('{}', 404)), isNull);
+    });
+  });
+
   group('refreshTokens', () {
     test('posts grant_type=refresh_token and returns the rotated tokens',
         () async {

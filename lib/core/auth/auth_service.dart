@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pocketcrm/data/connectors/base_graphql_connector.dart';
 import 'package:pocketcrm/core/utils/storage_service.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
+import 'package:http/http.dart' as http;
 import 'package:pocketcrm/core/auth/oauth_client_store.dart';
 import 'package:pocketcrm/core/auth/oauth_token_client.dart';
 import 'package:pocketcrm/core/auth/two_factor_exception.dart';
@@ -24,11 +25,22 @@ class AuthService {
   /// different callers (lifecycle handler, connector, router).
   Future<bool>? _refreshFuture;
 
+  /// Transport for the GraphQL auth calls; null builds one per client.
+  final http.Client? _graphqlHttpClient;
+
+  /// Credentials of a login waiting for its OTP code.
+  ///
+  /// Kept in memory only: they reach the secure storage once the code has been
+  /// accepted, so an abandoned 2FA login leaves nothing behind.
+  ({String loginToken, String email, String password})? _pending2FACredentials;
+
   AuthService(
     StorageService storage, {
     OAuthTokenClient? oauthTokenClient,
     OAuthClientStore? oauthClientStore,
+    http.Client? graphqlHttpClient,
   })  : _storage = storage,
+        _graphqlHttpClient = graphqlHttpClient,
         _oauthTokenClient = oauthTokenClient ?? OAuthTokenClient(),
         _oauthClientStore = oauthClientStore ?? OAuthClientStore(storage);
 
@@ -94,11 +106,17 @@ class AuthService {
     final loginToken = loginData['loginToken']['token'] as String;
 
     // Step 2: Exchange login token for access + refresh tokens
-    await loginWithLoginToken(
-      instanceUrl: instanceUrl,
-      loginToken: loginToken,
-      authMethod: 'email',
-    );
+    try {
+      await loginWithLoginToken(
+        instanceUrl: instanceUrl,
+        loginToken: loginToken,
+        authMethod: 'email',
+      );
+    } on TwoFactorRequiredException {
+      _pending2FACredentials =
+          (loginToken: loginToken, email: email, password: password);
+      rethrow;
+    }
 
     await _storage.write(key: 'auth_email', value: email);
     await _storage.write(key: 'auth_password', value: password);
@@ -149,7 +167,7 @@ class AuthService {
 
     final tokens = tokenData['tokens'];
     final accessToken = tokens['accessOrWorkspaceAgnosticToken']['token'] as String;
-    final refreshToken = tokens['refreshToken']['token'] as String;
+    final refreshToken = _refreshTokenFrom(tokens);
     final expiresAt = tokens['accessOrWorkspaceAgnosticToken']['expiresAt'] as String;
 
     await loginWithDirectTokens(
@@ -161,11 +179,25 @@ class AuthService {
     );
   }
 
+  /// Reads the refresh token of an `AuthTokenPair`, empty when there is none.
+  ///
+  /// Twenty stopped issuing web refresh tokens (twentyhq/twenty#31664): the
+  /// field is always null on recent servers.
+  static String _refreshTokenFrom(dynamic tokens) =>
+      tokens['refreshToken']?['token'] as String? ?? '';
+
+  /// Persists [refreshToken], dropping a stale one when the server sent none.
+  Future<void> _storeRefreshToken(String refreshToken) => refreshToken.isEmpty
+      ? _storage.delete(key: 'refresh_token')
+      : _storage.write(key: 'refresh_token', value: refreshToken);
+
   /// Stores direct access & refresh tokens (e.g. from cookies or token exchange)
   /// and fetches the user's workspace member info.
   ///
   /// [authMethod] must be explicit (`sso`, `email`, …) so a caller that forgets
   /// it cannot silently mislabel the session.
+  ///
+  /// An empty [refreshToken] means the server did not issue one.
   Future<void> loginWithDirectTokens({
     required String instanceUrl,
     required String accessToken,
@@ -179,7 +211,7 @@ class AuthService {
     final member = await _fetchWorkspaceMember(instanceUrl, accessToken);
 
     await _storage.write(key: 'api_token', value: accessToken);
-    await _storage.write(key: 'refresh_token', value: refreshToken);
+    await _storeRefreshToken(refreshToken);
     await _storage.write(key: 'token_expires_at', value: effectiveExpiresAt);
     await _storage.write(key: 'auth_method', value: authMethod);
     await _storage.write(key: 'user_member_id', value: member.id);
@@ -264,13 +296,13 @@ class AuthService {
 
     final tokens = otpData['tokens'];
     final accessToken = tokens['accessOrWorkspaceAgnosticToken']['token'] as String;
-    final refreshToken = tokens['refreshToken']['token'] as String;
+    final refreshToken = _refreshTokenFrom(tokens);
     final expiresAt = tokens['accessOrWorkspaceAgnosticToken']['expiresAt'] as String;
 
     final member = await _fetchWorkspaceMember(instanceUrl, accessToken);
 
     await _storage.write(key: 'api_token', value: accessToken);
-    await _storage.write(key: 'refresh_token', value: refreshToken);
+    await _storeRefreshToken(refreshToken);
     await _storage.write(key: 'token_expires_at', value: expiresAt);
     await _storage.write(key: 'auth_method', value: authMethod);
     await _storage.write(key: 'user_member_id', value: member.id);
@@ -278,6 +310,15 @@ class AuthService {
     await _storage.write(key: 'user_last_name', value: member.lastName);
     await _storage.delete(key: 'pending_2fa_login_token');
     await _storage.delete(key: 'pending_2fa_auth_method');
+
+    // Without a refresh token these are the only way to renew the session: the
+    // user is then asked for a new code instead of the whole login.
+    final credentials = _pending2FACredentials;
+    if (credentials != null && credentials.loginToken == loginToken) {
+      await _storage.write(key: 'auth_email', value: credentials.email);
+      await _storage.write(key: 'auth_password', value: credentials.password);
+    }
+    _pending2FACredentials = null;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token_expires_at', expiresAt);
@@ -305,12 +346,21 @@ class AuthService {
     final instanceUrl = await _storage.read(key: 'instance_url');
     final refreshToken = await _storage.read(key: 'refresh_token');
 
-    if (instanceUrl == null || refreshToken == null) {
+    if (instanceUrl == null) {
       await logout();
       return false;
     }
 
     final authMethod = await _storage.read(key: 'auth_method');
+
+    if (refreshToken == null || refreshToken.isEmpty) {
+      // Email sessions on recent servers have no refresh token: sign in again.
+      if (authMethod == 'email') {
+        return _reauthenticateWithStoredCredentials(instanceUrl);
+      }
+      await logout();
+      return false;
+    }
 
     // OAuth sessions (SSO/PKCE) are renewed with the standard
     // `grant_type=refresh_token` grant declared in the discovery document.
@@ -338,41 +388,52 @@ class AuthService {
     bool fallbackRequired = result.hasException || result.data?['renewToken'] == null;
 
     if (fallbackRequired) {
-      final email = await _storage.read(key: 'auth_email');
-      final password = await _storage.read(key: 'auth_password');
-      if (email != null && password != null) {
-        try {
-          await loginWithCredentials(instanceUrl, email, password);
-          return true;
-        } on TwoFactorRequiredException catch (e) {
-          await _storage.write(key: 'pending_2fa_login_token', value: e.loginToken);
-          await _storage.write(key: 'pending_2fa_auth_method', value: e.authMethod);
-          return false;
-        } catch (_) {
-          await logout();
-          return false;
-        }
-      } else {
-        await logout();
-        return false;
-      }
+      return _reauthenticateWithStoredCredentials(instanceUrl);
     }
 
     final data = result.data?['renewToken'];
 
     final tokens = data['tokens'];
     final newAccessToken = tokens['accessOrWorkspaceAgnosticToken']['token'] as String;
-    final newRefreshToken = tokens['refreshToken']['token'] as String;
+    // Recent servers answer null here and keep the presented token valid.
+    final newRefreshToken = _refreshTokenFrom(tokens);
     final expiresAt = tokens['accessOrWorkspaceAgnosticToken']['expiresAt'] as String;
 
     await _storage.write(key: 'api_token', value: newAccessToken);
-    await _storage.write(key: 'refresh_token', value: newRefreshToken);
+    if (newRefreshToken.isNotEmpty) {
+      await _storage.write(key: 'refresh_token', value: newRefreshToken);
+    }
     await _storage.write(key: 'token_expires_at', value: expiresAt);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token_expires_at', expiresAt);
 
     return true;
+  }
+
+  /// Signs in again with the stored email/password.
+  ///
+  /// When the account needs a 2FA code the pending login is stored, so the
+  /// router can send the user straight to the OTP screen.
+  Future<bool> _reauthenticateWithStoredCredentials(String instanceUrl) async {
+    final email = await _storage.read(key: 'auth_email');
+    final password = await _storage.read(key: 'auth_password');
+    if (email == null || password == null) {
+      await logout();
+      return false;
+    }
+
+    try {
+      await loginWithCredentials(instanceUrl, email, password);
+      return true;
+    } on TwoFactorRequiredException catch (e) {
+      await _storage.write(key: 'pending_2fa_login_token', value: e.loginToken);
+      await _storage.write(key: 'pending_2fa_auth_method', value: e.authMethod);
+      return false;
+    } catch (_) {
+      await logout();
+      return false;
+    }
   }
 
   /// Renews an OAuth session with `POST /oauth/token` +
@@ -438,11 +499,18 @@ class AuthService {
     return DateTime.now().toUtc().add(const Duration(minutes: 5)).isAfter(expiresAt);
   }
 
+  /// Abandons a pending 2FA login, stored credentials included: they are only
+  /// kept to renew a session, and there is none any more.
   Future<void> clearPending2FA() async {
+    _pending2FACredentials = null;
+    await _storage.delete(key: 'auth_email');
+    await _storage.delete(key: 'auth_password');
+    await _storage.delete(key: 'pending_2fa_auth_method');
     await _storage.delete(key: 'pending_2fa_login_token');
   }
 
   Future<void> logout() async {
+    _pending2FACredentials = null;
     await _storage.delete(key: 'api_token');
     await _storage.delete(key: 'refresh_token');
     await _storage.delete(key: 'token_expires_at');
@@ -468,9 +536,8 @@ class AuthService {
   }
 
   GraphQLClient _createUnauthenticatedClient(String baseUrl) {
-    final customHttpClient = TimeoutHttpClient(
-      timeoutDuration: const Duration(seconds: 30),
-    );
+    final customHttpClient = _graphqlHttpClient ??
+        TimeoutHttpClient(timeoutDuration: const Duration(seconds: 30));
     final link = HttpLink(
       '$baseUrl/metadata',
       httpClient: customHttpClient,
@@ -483,9 +550,8 @@ class AuthService {
   }
 
   GraphQLClient _createAuthenticatedMetadataClient(String baseUrl, String token) {
-    final customHttpClient = TimeoutHttpClient(
-      timeoutDuration: const Duration(seconds: 30),
-    );
+    final customHttpClient = _graphqlHttpClient ??
+        TimeoutHttpClient(timeoutDuration: const Duration(seconds: 30));
     final link = HttpLink(
       '$baseUrl/metadata',
       defaultHeaders: {'Authorization': 'Bearer $token'},

@@ -44,6 +44,16 @@ void main() {
       );
     }
 
+    testWidgets('offers the business card scanner on iOS', (WidgetTester tester) async {
+      when(mockCRMRepository.getContacts()).thenAnswer((_) async =>
+          (contacts: <Contact>[], endCursor: null, hasNextPage: false));
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Scan business card'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets('Add Contact adds contact and updates UI list immediately', (WidgetTester tester) async {
       // 1. Setup mock data
       final initialContacts = [

@@ -24,11 +24,12 @@ class AppConfig {
   /// It is the preferred callback: it lives on the instance domain (no third
   /// party sees the authorization code) and turns the redirect into a 302 to
   /// the custom scheme. It only accepts arbitrary callback URLs while
-  /// multi-workspace is disabled, hence the HTTPS fallback below.
+  /// multi-workspace is disabled, and recent Twenty versions refuse them
+  /// altogether, hence the HTTPS fallback below.
   static const String oauthPropagatorPath = '/auth/oauth-propagator/callback';
 
   /// HTTPS bouncer page used when the instance cannot redirect to a custom
-  /// scheme (multi-workspace enabled) or when its capabilities are unknown.
+  /// scheme (multi-workspace enabled, recent versions) or when its capabilities are unknown.
   ///
   /// Override at build time with
   /// `--dart-define=OAUTH_REDIRECT_URI=https://your.domain/oauth/callback`.

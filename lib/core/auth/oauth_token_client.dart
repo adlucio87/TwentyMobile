@@ -79,6 +79,12 @@ class OAuthServerMetadata {
   /// schemes included) while multi-workspace is disabled.
   final bool? isMultiWorkspaceEnabled;
 
+  /// Whether the propagator really forwards to the app's custom scheme; null
+  /// when it was not probed or gave no clear answer.
+  ///
+  /// Twenty restricted it to the workspace's own URLs (twentyhq/twenty#33198).
+  final bool? propagatorForwardsToApp;
+
   const OAuthServerMetadata({
     required this.authorizationEndpoint,
     required this.tokenEndpoint,
@@ -87,6 +93,7 @@ class OAuthServerMetadata {
     this.supportsPkceS256 = true,
     this.appVersion = '',
     this.isMultiWorkspaceEnabled,
+    this.propagatorForwardsToApp,
   });
 
   bool get supportsDynamicRegistration => registrationEndpoint != null;
@@ -146,6 +153,9 @@ class OAuthTokenClient {
 
     final clientConfig = await _getJson(Uri.parse('$baseUrl$clientConfigPath'));
 
+    final isMultiWorkspaceEnabled =
+        clientConfig?['isMultiWorkspaceEnabled'] as bool?;
+
     return OAuthServerMetadata(
       authorizationEndpoint: Uri.parse(authorizationEndpoint),
       tokenEndpoint: Uri.parse(tokenEndpoint),
@@ -157,8 +167,62 @@ class OAuthTokenClient {
       supportsPkceS256:
           challengeMethods.isEmpty || challengeMethods.contains('S256'),
       appVersion: clientConfig?['appVersion'] as String? ?? '',
-      isMultiWorkspaceEnabled: clientConfig?['isMultiWorkspaceEnabled'] as bool?,
+      isMultiWorkspaceEnabled: isMultiWorkspaceEnabled,
+      // The propagator is never used with multi-workspace: skip the probe.
+      propagatorForwardsToApp: isMultiWorkspaceEnabled == false
+          ? await _probePropagator(baseUrl)
+          : null,
     );
+  }
+
+  /// Asks the propagator to forward a dummy code to the app's custom scheme.
+  ///
+  /// Observing the answer is more reliable than comparing versions: `appVersion`
+  /// may be missing and self-hosted builds can carry backports.
+  Future<bool?> _probePropagator(String baseUrl) async {
+    try {
+      final request = http.Request(
+        'GET',
+        Uri.parse('$baseUrl${AppConfig.oauthPropagatorPath}').replace(
+          queryParameters: {
+            'state': '${AppConfig.oauthCallbackScheme}://oauth/callback',
+            'code': 'probe',
+          },
+        ),
+      )..followRedirects = false;
+
+      final response = await http.Response.fromStream(
+        await _httpClient.send(request),
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 403) return false;
+      final location = response.headers['location'] ?? '';
+      return location.startsWith('${AppConfig.oauthCallbackScheme}:')
+          ? true
+          : null;
+    } catch (e) {
+      debugPrint('OAuth propagator probe failed on $baseUrl: $e');
+      return null;
+    }
+  }
+
+  /// Whether [clientId] was registered with [redirectUri] (RFC 7592 read-back).
+  ///
+  /// Null when the instance cannot tell: older versions, and applications
+  /// created by hand in Twenty's settings.
+  Future<bool?> isRedirectUriRegistered({
+    required String instanceUrl,
+    required String clientId,
+    required String redirectUri,
+  }) async {
+    final registration = await _getJson(
+      Uri.parse(
+        '${normalizeBaseUrl(instanceUrl)}$registrationPath/'
+        '${Uri.encodeComponent(clientId)}',
+      ),
+    );
+    final redirectUris = registration?['redirect_uris'];
+    return redirectUris is List ? redirectUris.contains(redirectUri) : null;
   }
 
   /// Exchanges an authorization code (with its PKCE verifier) for tokens.
@@ -231,7 +295,12 @@ class OAuthTokenClient {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'client_name': clientName,
-              'redirect_uris': [redirectUri],
+              // The bouncer is always registered too: a server upgrade can turn
+              // the propagator off, and the client must survive it.
+              'redirect_uris': {
+                redirectUri,
+                AppConfig.oauthBouncerRedirectUri,
+              }.toList(),
               'grant_types': ['authorization_code', 'refresh_token'],
               'response_types': ['code'],
               'token_endpoint_auth_method': 'none',

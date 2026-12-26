@@ -262,14 +262,17 @@ class OAuthPkceService {
   /// Picks the callback strategy for [instanceUrl].
   ///
   /// The propagator only forwards to an arbitrary callback URL (custom schemes
-  /// included) while multi-workspace is disabled, so anything else — including
-  /// an unknown capability — falls back to the HTTPS bouncer.
+  /// included) while multi-workspace is disabled, and not at all on recent
+  /// Twenty versions, so anything else — including an unknown capability —
+  /// falls back to the HTTPS bouncer.
   Future<OAuthRedirectMode> resolveRedirectMode(
     String instanceUrl, {
     OAuthServerMetadata? metadata,
   }) async {
     final meta = metadata ?? await fetchServerMetadata(instanceUrl);
-    if (meta == null || meta.isMultiWorkspaceEnabled != false) {
+    if (meta == null ||
+        meta.isMultiWorkspaceEnabled != false ||
+        meta.propagatorForwardsToApp == false) {
       return OAuthRedirectMode.httpsBouncer;
     }
     return OAuthRedirectMode.instancePropagator;
@@ -289,6 +292,20 @@ class OAuthPkceService {
         ? propagatorRedirectUri(instanceUrl)
         : defaultRedirectUri;
   }
+
+  /// False only when the instance confirms that [clientId] was registered
+  /// without [redirectUri]: authorizing with it could not reach the app.
+  Future<bool> clientAcceptsRedirectUri(
+    String instanceUrl, {
+    required String clientId,
+    required String redirectUri,
+  }) async =>
+      await _tokenClient.isRedirectUriRegistered(
+        instanceUrl: instanceUrl,
+        clientId: clientId,
+        redirectUri: redirectUri,
+      ) ??
+      true;
 
   Future<bool> supportsDynamicRegistration(String instanceUrl) async =>
       (await fetchServerMetadata(instanceUrl))?.supportsDynamicRegistration ??

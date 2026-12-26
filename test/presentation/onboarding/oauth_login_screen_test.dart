@@ -73,6 +73,22 @@ class MockOAuthPkceService extends Mock implements OAuthPkceService {
       ) as Future<String>);
 
   @override
+  Future<bool> clientAcceptsRedirectUri(
+    String? instanceUrl, {
+    required String? clientId,
+    required String? redirectUri,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #clientAcceptsRedirectUri,
+          [instanceUrl],
+          {#clientId: clientId, #redirectUri: redirectUri},
+        ),
+        returnValue: Future<bool>.value(true),
+        returnValueForMissingStub: Future<bool>.value(true),
+      ) as Future<bool>);
+
+  @override
   Future<OAuthClientCredentials?> tryAutoRegisterClient(
     String? instanceUrl, {
     String? redirectUri,
@@ -361,6 +377,37 @@ void main() {
       clientId: 'propagator-client-id',
       clientSecret: null,
     )).called(1);
+  });
+
+  testWidgets('replaces a saved client registered for another redirect URI',
+      (tester) async {
+    when(mockOAuthService.getSavedClientId(any))
+        .thenAnswer((_) async => 'stale-client');
+    when(mockOAuthService.clientAcceptsRedirectUri(
+      any,
+      clientId: 'stale-client',
+      redirectUri: anyNamed('redirectUri'),
+    )).thenAnswer((_) async => false);
+    when(mockOAuthService.fetchServerMetadata(any)).thenAnswer(
+      (_) async => OAuthServerMetadata(
+        authorizationEndpoint:
+            Uri.parse('https://twentycrm.example.com/authorize'),
+        tokenEndpoint: Uri.parse('https://twentycrm.example.com/oauth/token'),
+        registrationEndpoint:
+            Uri.parse('https://twentycrm.example.com/oauth/register'),
+      ),
+    );
+    when(mockOAuthService.tryAutoRegisterClient(
+      any,
+      redirectUri: anyNamed('redirectUri'),
+    )).thenAnswer((_) async => (clientId: 'new-client', clientSecret: null));
+
+    await pumpScreen(tester);
+
+    verify(mockOAuthService.clearSavedClient('https://twentycrm.example.com'))
+        .called(1);
+    expect(find.text('new-client'), findsOneWidget);
+    expect(find.text('stale-client'), findsNothing);
   });
 
   testWidgets('blocks an empty client ID with its own message', (tester) async {

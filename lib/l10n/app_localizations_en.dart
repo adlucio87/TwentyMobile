@@ -916,6 +916,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearFilters => 'Clear filters';
+
+  @override
+  String get scanCameraUnavailable =>
+      'Camera unavailable. Allow access in Settings, or pick a photo from the gallery.';
+
+  @override
+  String get scanOpenSettings => 'Open Settings';
+
+  @override
+  String get scanPartialSave =>
+      'Contact added, but company or job title could not be saved';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1830,4 +1841,15 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get clearFilters => 'Clear filters';
+
+  @override
+  String get scanCameraUnavailable =>
+      'Camera unavailable. Allow access in Settings, or pick a photo from the gallery.';
+
+  @override
+  String get scanOpenSettings => 'Open Settings';
+
+  @override
+  String get scanPartialSave =>
+      'Contact added, but company or job title could not be saved';
 }

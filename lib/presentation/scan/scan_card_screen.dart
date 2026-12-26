@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'scan_provider.dart';
 import 'scan_review_screen.dart';
@@ -19,6 +20,7 @@ class ScanCardScreen extends ConsumerStatefulWidget {
 class _ScanCardScreenState extends ConsumerState<ScanCardScreen> {
   CameraController? _controller;
   bool _isCapturing = false;
+  bool _cameraUnavailable = false;
 
   @override
   void initState() {
@@ -27,16 +29,27 @@ class _ScanCardScreenState extends ConsumerState<ScanCardScreen> {
   }
 
   Future<void> _initCamera() async {
-    final cameras = await availableCameras();
-    if (cameras.isEmpty) return;
+    try {
+      final cameras = await availableCameras();
+      if (!mounted) return;
+      if (cameras.isEmpty) {
+        setState(() => _cameraUnavailable = true);
+        return;
+      }
 
-    _controller = CameraController(
-      cameras.first,
-      ResolutionPreset.high,
-      enableAudio: false,
-    );
-    await _controller!.initialize();
-    if (mounted) setState(() {});
+      final controller = CameraController(
+        cameras.first,
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
+      _controller = controller;
+      await controller.initialize();
+      if (mounted) setState(() {});
+    } catch (e) {
+      // Denied permission included: the gallery still works without a camera.
+      debugPrint('SCAN: camera unavailable: $e');
+      if (mounted) setState(() => _cameraUnavailable = true);
+    }
   }
 
   @override
@@ -52,6 +65,27 @@ class _ScanCardScreenState extends ConsumerState<ScanCardScreen> {
 
           // Overlay scuro con rettangolo ritagliato
           Positioned.fill(child: _CardOverlay()),
+
+          if (_cameraUnavailable)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 48),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.scanCameraUnavailable,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    TextButton(
+                      onPressed: openAppSettings,
+                      child: Text(l10n.scanOpenSettings),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
           // UI sopra
           SafeArea(
@@ -164,7 +198,7 @@ class _ScanCardScreenState extends ConsumerState<ScanCardScreen> {
           showCropGrid: true,
         ),
         IOSUiSettings(
-          title: 'Crop',
+          title: l10n.cropBusinessCard,
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           hidesNavigationBar: false,

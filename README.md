@@ -82,8 +82,8 @@ PocketCRM signs in through Twenty's native OAuth 2.0 authorization-code flow wit
   If your self-hosted instance does not have dynamic registration enabled, follow these simple steps:
   1. **Create the Application on Twenty CRM:** Go to **Settings → Applications → Create Application** and name it **"TwentyMobile"**.
   2. **Register the Redirect URI:** Enter the exact Redirect URI displayed in TwentyMobile:
-     - **Single-workspace** *(default self-hosted)*: `https://<your-instance>/auth/oauth-propagator/callback`
-     - **Multi-workspace / Custom domain**: `https://twentymobilecrm.luciosoft.it/oauth/callback`
+     - **Recent Twenty versions, or multi-workspace**: `https://luciosoft-twentymobilecrm.web.app/oauth/callback`
+     - **Older single-workspace versions**: `https://<your-instance>/auth/oauth-propagator/callback`
      *(Use the one-tap copy button in TwentyMobile)*
   3. **Copy the Client ID:** Save the app in Twenty CRM and paste the generated **Client ID** into TwentyMobile.
   4. **Sign in with Browser:** Tap **Sign in with Browser** to authenticate.

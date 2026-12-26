@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/providers.dart';
+import '../../domain/repositories/crm_repository.dart';
 import 'scan_provider.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
@@ -188,14 +189,28 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
       );
 
+      // The contact exists from here on: a failure below must not reach the
+      // outer catch, or saving again would create a duplicate.
+      var detailsSaved = true;
+      try {
+        await _saveCompanyAndJobTitle(repo, contact.id);
+      } catch (e) {
+        debugPrint('SCAN: company/job title not saved: $e');
+        detailsSaved = false;
+      }
+
+      if (!mounted) return;
       ref.read(scanNotifierProvider.notifier).reset();
       ref.invalidate(contactsProvider);
+      ref.invalidate(companiesProvider);
 
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('✅ ${l10n.contactAdded}'),
-            backgroundColor: Colors.green,
+            content: Text(
+              detailsSaved ? '✅ ${l10n.contactAdded}' : l10n.scanPartialSave,
+            ),
+            backgroundColor: detailsSaved ? Colors.green : Colors.orange,
           ),
         );
         // Navigate to contact details
@@ -210,6 +225,43 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  /// Links the scanned company (reusing one with the same name, creating it
+  /// otherwise) and stores the job title.
+  Future<void> _saveCompanyAndJobTitle(
+    CRMRepository repo,
+    String contactId,
+  ) async {
+    final companyName = _company.text.trim();
+    final jobTitle = _jobTitle.text.trim();
+    if (companyName.isEmpty && jobTitle.isEmpty) return;
+
+    String? companyId;
+    Object? companyError;
+    if (companyName.isNotEmpty) {
+      try {
+        final found = await repo.getCompanies(search: companyName);
+        final matches = found.companies.where(
+          (c) => c.name.trim().toLowerCase() == companyName.toLowerCase(),
+        );
+        companyId = matches.isNotEmpty
+            ? matches.first.id
+            : (await repo.createCompany(name: companyName)).id;
+      } catch (e) {
+        // Still save the job title before reporting the failure.
+        companyError = e;
+      }
+    }
+
+    if (companyId != null || jobTitle.isNotEmpty) {
+      await repo.updateContact(
+        contactId,
+        companyId: companyId,
+        customFields: jobTitle.isEmpty ? null : {'jobTitle': jobTitle},
+      );
+    }
+    if (companyError != null) throw companyError;
   }
 
   @override

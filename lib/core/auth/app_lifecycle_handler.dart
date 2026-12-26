@@ -68,16 +68,9 @@ class AppLifecycleHandler with WidgetsBindingObserver {
         _ref.invalidate(workspaceMembersProvider);
       } else {
         debugPrint('[AppLifecycleHandler] Token refresh failed, forcing re-authentication...');
-        // Check if 2FA is pending — the router will handle the redirect
-        final pending2fa = await storage.read(key: 'pending_2fa_login_token');
-        if (pending2fa != null) {
-          // AuthState stays true but router redirect will catch the pending 2FA
-          // and redirect to OTP screen
-          _ref.invalidate(authStateProvider);
-        } else {
-          // Full logout — force AuthState to false so router redirects to login
-          _ref.read(authStateProvider.notifier).logout();
-        }
+        // The router then sends the user to the OTP screen when a 2FA login is
+        // pending, to onboarding otherwise.
+        _ref.read(authStateProvider.notifier).logout();
       }
     } catch (e) {
       debugPrint('[AppLifecycleHandler] Error during token refresh: $e');

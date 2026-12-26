@@ -8,6 +8,7 @@ import 'package:mockito/mockito.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocketcrm/core/auth/auth_service.dart';
 import 'package:pocketcrm/core/auth/oauth_token_client.dart';
+import 'package:pocketcrm/core/auth/two_factor_exception.dart';
 import 'package:pocketcrm/core/utils/storage_service.dart';
 
 import 'auth_service_test.mocks.dart';
@@ -297,6 +298,202 @@ void main() {
 
       expect(await service.refreshAccessToken(), isFalse);
       expect(oauthCalls, 0);
+    });
+  });
+
+  // Issue #56: Twenty no longer issues web refresh tokens, so
+  // `tokens.refreshToken` is null and login crashed on `null['token']`.
+  group('servers without web refresh tokens', () {
+    const url = 'https://crm.example.com';
+
+    Map<String, dynamic> tokenPair(String typename, {String? refreshToken}) => {
+          '__typename': typename,
+          'tokens': {
+            '__typename': 'AuthTokenPair',
+            'accessOrWorkspaceAgnosticToken': {
+              '__typename': 'AuthToken',
+              'token': 'access-1',
+              'expiresAt': '2030-01-01T00:00:00.000Z',
+            },
+            'refreshToken': refreshToken == null
+                ? null
+                : {
+                    '__typename': 'AuthToken',
+                    'token': refreshToken,
+                    'expiresAt': '2030-01-01T00:00:00.000Z',
+                  },
+          },
+        };
+
+    /// Answers each auth operation; [operations] records what was called.
+    AuthService buildService({
+      bool requires2FA = false,
+      String? refreshToken,
+      List<String>? operations,
+    }) =>
+        AuthService(
+          mockStorage,
+          graphqlHttpClient: MockClient((request) async {
+            final query =
+                (jsonDecode(request.body) as Map<String, dynamic>)['query']
+                    as String;
+            Map<String, dynamic> body;
+            if (query.contains('getLoginTokenFromCredentials')) {
+              operations?.add('credentials');
+              body = {
+                'data': {
+                  '__typename': 'Mutation',
+                  'getLoginTokenFromCredentials': {
+                    '__typename': 'LoginToken',
+                    'loginToken': {
+                      '__typename': 'AuthToken',
+                      'token': 'login-1',
+                      'expiresAt': '2030-01-01T00:00:00.000Z',
+                    },
+                  },
+                },
+              };
+            } else if (query.contains('getAuthTokensFromLoginToken')) {
+              operations?.add('loginToken');
+              body = requires2FA
+                  ? {
+                      'data': null,
+                      'errors': [
+                        {
+                          'message': '2FA',
+                          'extensions': {
+                            'subCode':
+                                'TWO_FACTOR_AUTHENTICATION_VERIFICATION_REQUIRED',
+                          },
+                        },
+                      ],
+                    }
+                  : {
+                      'data': {
+                        '__typename': 'Mutation',
+                        'getAuthTokensFromLoginToken':
+                            tokenPair('AuthTokens', refreshToken: refreshToken),
+                      },
+                    };
+            } else if (query.contains('getAuthTokensFromOTP')) {
+              operations?.add('otp');
+              body = {
+                'data': {
+                  '__typename': 'Mutation',
+                  'getAuthTokensFromOTP':
+                      tokenPair('AuthTokens', refreshToken: refreshToken),
+                },
+              };
+            } else if (query.contains('renewToken')) {
+              operations?.add('renew');
+              body = {
+                'data': {
+                  '__typename': 'Mutation',
+                  'renewToken': tokenPair('AuthTokens'),
+                },
+              };
+            } else {
+              body = {
+                'data': {'__typename': 'Query', 'currentUser': null},
+              };
+            }
+            return http.Response(
+              jsonEncode(body),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+
+    void givenEmailSession({String? refreshToken}) {
+      when(mockStorage.read(key: 'instance_url')).thenAnswer((_) async => url);
+      when(mockStorage.read(key: 'auth_method'))
+          .thenAnswer((_) async => 'email');
+      when(mockStorage.read(key: 'refresh_token'))
+          .thenAnswer((_) async => refreshToken);
+      when(mockStorage.read(key: 'auth_email'))
+          .thenAnswer((_) async => 'me@example.com');
+      when(mockStorage.read(key: 'auth_password'))
+          .thenAnswer((_) async => 'test-password');
+    }
+
+    test('email login succeeds and drops any stale refresh token', () async {
+      await buildService()
+          .loginWithCredentials(url, 'me@example.com', 'test-password');
+
+      verify(mockStorage.write(key: 'api_token', value: 'access-1')).called(1);
+      verify(mockStorage.delete(key: 'refresh_token')).called(1);
+      verifyNever(
+        mockStorage.write(key: 'refresh_token', value: anyNamed('value')),
+      );
+    });
+
+    test('email login still stores the refresh token of older servers',
+        () async {
+      await buildService(refreshToken: 'refresh-1')
+          .loginWithCredentials(url, 'me@example.com', 'test-password');
+
+      verify(mockStorage.write(key: 'refresh_token', value: 'refresh-1'))
+          .called(1);
+    });
+
+    test('2FA login succeeds and stores the credentials only after the code',
+        () async {
+      final service = buildService(requires2FA: true);
+
+      await expectLater(
+        service.loginWithCredentials(url, 'me@example.com', 'test-password'),
+        throwsA(isA<TwoFactorRequiredException>()),
+      );
+      verifyNever(
+        mockStorage.write(key: 'auth_password', value: anyNamed('value')),
+      );
+
+      await service.loginWithOTP(
+        instanceUrl: url,
+        loginToken: 'login-1',
+        otp: '123456',
+        authMethod: 'email',
+      );
+
+      verify(mockStorage.write(key: 'api_token', value: 'access-1')).called(1);
+      verify(mockStorage.write(key: 'auth_password', value: 'test-password'))
+          .called(1);
+    });
+
+    test('an expired session signs in again without calling renewToken',
+        () async {
+      givenEmailSession();
+      final operations = <String>[];
+
+      expect(
+        await buildService(operations: operations).refreshAccessToken(),
+        isTrue,
+      );
+      expect(operations, ['credentials', 'loginToken']);
+    });
+
+    test('an expired 2FA session leaves a pending login for the OTP screen',
+        () async {
+      givenEmailSession();
+
+      expect(await buildService(requires2FA: true).refreshAccessToken(), isFalse);
+      verify(
+        mockStorage.write(key: 'pending_2fa_login_token', value: 'login-1'),
+      ).called(1);
+      verifyNever(mockStorage.delete(key: 'auth_password'));
+    });
+
+    test('renewToken keeps the presented token when none is returned',
+        () async {
+      givenEmailSession(refreshToken: 'legacy-refresh');
+
+      expect(await buildService().refreshAccessToken(), isTrue);
+      verify(mockStorage.write(key: 'api_token', value: 'access-1')).called(1);
+      verifyNever(
+        mockStorage.write(key: 'refresh_token', value: anyNamed('value')),
+      );
+      verifyNever(mockStorage.delete(key: 'refresh_token'));
     });
   });
 }

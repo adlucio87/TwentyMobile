@@ -6,6 +6,7 @@ import 'package:mockito/mockito.dart';
 import 'package:pocketcrm/core/auth/auth_service.dart';
 import 'package:pocketcrm/core/auth/oauth_client_store.dart';
 import 'package:pocketcrm/core/auth/oauth_pkce_service.dart';
+import 'package:pocketcrm/core/auth/oauth_token_client.dart';
 
 import 'auth_service_test.mocks.dart';
 
@@ -187,6 +188,27 @@ void main() {
       expect(
         await service.effectiveRedirectUri('https://twentycrm.example.com'),
         'https://twentycrm.example.com/auth/oauth-propagator/callback',
+      );
+    });
+
+    test('resolveRedirectMode uses the bouncer when the propagator refuses the app', () async {
+      final service = OAuthPkceService(
+        storageService: mockStorage,
+        authService: mockAuthService,
+        httpClient: MockClient((_) async => http.Response('Not Found', 404)),
+      );
+
+      expect(
+        await service.resolveRedirectMode(
+          'https://twentycrm.example.com',
+          metadata: OAuthServerMetadata(
+            authorizationEndpoint: Uri.parse('https://twentycrm.example.com/authorize'),
+            tokenEndpoint: Uri.parse('https://twentycrm.example.com/oauth/token'),
+            isMultiWorkspaceEnabled: false,
+            propagatorForwardsToApp: false,
+          ),
+        ),
+        OAuthRedirectMode.httpsBouncer,
       );
     });
 

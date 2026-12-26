@@ -69,7 +69,7 @@ GoRouter appRouter(AppRouterRef ref) {
           state.matchedLocation.startsWith('/onboarding') ||
           state.matchedLocation == '/';
 
-      if (!hasToken && !isOnboarding) {
+      if (!hasToken && (!isOnboarding || state.matchedLocation == '/')) {
         final storage = ref.read(storageServiceProvider);
         final pending2fa = await storage.read(key: 'pending_2fa_login_token');
         if (pending2fa != null) {
@@ -77,10 +77,6 @@ GoRouter appRouter(AppRouterRef ref) {
           final pendingMethod = await storage.read(key: 'pending_2fa_auth_method');
           return _otpLocation(pending2fa, instanceUrl, pendingMethod);
         }
-        return '/onboarding';
-      }
-
-      if (!hasToken && state.matchedLocation == '/') {
         return '/onboarding';
       }
 
@@ -97,14 +93,16 @@ GoRouter appRouter(AppRouterRef ref) {
           if (await authService.isTokenExpired()) {
             final refreshed = await authService.refreshAccessToken();
             if (!refreshed) {
+              // The old session is over either way. Leaving AuthState true
+              // would bounce the OTP screen back to /home, which refreshes
+              // again: an endless redirect.
+              await ref.read(authStateProvider.notifier).logout();
               final pending2fa = await storage.read(key: 'pending_2fa_login_token');
               if (pending2fa != null) {
                 final instanceUrl = await storage.read(key: 'instance_url');
                 final pendingMethod = await storage.read(key: 'pending_2fa_auth_method');
                 return _otpLocation(pending2fa, instanceUrl, pendingMethod);
               }
-              // Force auth state update so the router knows user is logged out
-              ref.read(authStateProvider.notifier).logout();
               return '/onboarding';
             }
           }

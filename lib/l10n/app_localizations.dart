@@ -1856,6 +1856,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear filters'**
   String get clearFilters;
+
+  /// No description provided for @scanCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable. Allow access in Settings, or pick a photo from the gallery.'**
+  String get scanCameraUnavailable;
+
+  /// No description provided for @scanOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get scanOpenSettings;
+
+  /// No description provided for @scanPartialSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact added, but company or job title could not be saved'**
+  String get scanPartialSave;
 }
 
 class _AppLocalizationsDelegate

@@ -85,16 +85,7 @@ class _OAuthLoginScreenState extends ConsumerState<OAuthLoginScreen> {
           : Future<String?>.value(null);
 
       final metadata = await metadataFuture;
-      final sharedClientId = await sharedClientIdFuture;
-
-      var effectiveClientId = savedClientId;
-      if (needsSharedClientId &&
-          sharedClientId != null &&
-          sharedClientId.isNotEmpty) {
-        effectiveClientId = sharedClientId;
-        _usingSharedClientId = true;
-        await oauthService.saveClientCredentials(url, clientId: sharedClientId);
-      }
+      var sharedClientId = await sharedClientIdFuture;
 
       // A failure only means "unknown": the screen still works with a manually
       // pasted Client ID.
@@ -107,6 +98,40 @@ class _OAuthLoginScreenState extends ConsumerState<OAuthLoginScreen> {
         mode: mode,
       );
 
+      var effectiveClientId = savedClientId;
+
+      // A Twenty upgrade can change the redirect strategy, and a client
+      // registered for the previous one would be refused in the browser.
+      if (!needsSharedClientId &&
+          !await oauthService.clientAcceptsRedirectUri(
+            url,
+            clientId: savedClientId,
+            redirectUri: redirectUri,
+          )) {
+        await oauthService.clearSavedClient(url);
+        effectiveClientId = null;
+        sharedClientId = await _lookupSharedClientId(oauthService, url);
+      }
+
+      if ((effectiveClientId == null || effectiveClientId.isEmpty) &&
+          sharedClientId != null &&
+          sharedClientId.isNotEmpty) {
+        if (await oauthService.clientAcceptsRedirectUri(
+          url,
+          clientId: sharedClientId,
+          redirectUri: redirectUri,
+        )) {
+          effectiveClientId = sharedClientId;
+          _usingSharedClientId = true;
+          await oauthService.saveClientCredentials(
+            url,
+            clientId: sharedClientId,
+          );
+        } else {
+          await oauthService.markSharedClientIdRejected(url, sharedClientId);
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _metadata = metadata;
@@ -114,6 +139,8 @@ class _OAuthLoginScreenState extends ConsumerState<OAuthLoginScreen> {
         _isCheckingConfiguration = false;
         if (effectiveClientId != null && effectiveClientId.isNotEmpty) {
           _clientIdController.text = effectiveClientId;
+        } else if (_clientIdController.text == savedClientId) {
+          _clientIdController.clear();
         }
         _showManualClientNotice =
             (effectiveClientId == null || effectiveClientId.isEmpty) &&

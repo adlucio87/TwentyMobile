@@ -918,4 +918,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get clearFilters => 'फ़िल्टर साफ़ करें';
+
+  @override
+  String get scanCameraUnavailable =>
+      'कैमरा उपलब्ध नहीं है। सेटिंग्स में अनुमति दें या गैलरी से फ़ोटो चुनें।';
+
+  @override
+  String get scanOpenSettings => 'सेटिंग्स खोलें';
+
+  @override
+  String get scanPartialSave =>
+      'संपर्क जोड़ा गया, लेकिन कंपनी या पद सहेजा नहीं जा सका';
 }

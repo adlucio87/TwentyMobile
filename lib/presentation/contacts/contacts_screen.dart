@@ -12,9 +12,11 @@ import 'package:pocketcrm/shared/widgets/phone_input_field.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/swipe_action_wrapper.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
+import 'package:pocketcrm/core/utils/platform_utils.dart';
 import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
+import 'package:pocketcrm/presentation/scan/scan_card_screen.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
 
@@ -80,7 +82,17 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
           ),
           onChanged: _onSearchChanged,
         ),
-        actions: const [],
+        actions: [
+          if (PlatformUtils.supportsScan)
+            IconButton(
+              icon: const Icon(Icons.document_scanner_outlined),
+              tooltip: l10n.scanBusinessCard,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ScanCardScreen()),
+              ),
+            ),
+        ],
       ),
       body: ConstrainedContent(child: contactsAsync.when(
         data: (contacts) {

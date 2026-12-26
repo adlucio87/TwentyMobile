@@ -291,5 +291,8 @@
   "taskDueToday": "Heute",
   "taskDueUpcoming": "Anstehend",
   "taskDueNone": "Ohne Datum",
-  "clearFilters": "Filter zurücksetzen"
+  "clearFilters": "Filter zurücksetzen",
+  "scanCameraUnavailable": "Kamera nicht verfügbar. Erlaube den Zugriff in den Einstellungen oder wähle ein Foto aus der Galerie.",
+  "scanOpenSettings": "Einstellungen öffnen",
+  "scanPartialSave": "Kontakt hinzugefügt, aber Unternehmen oder Position konnten nicht gespeichert werden"
 }

@@ -925,4 +925,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clearFilters => 'Filter zurücksetzen';
+
+  @override
+  String get scanCameraUnavailable =>
+      'Kamera nicht verfügbar. Erlaube den Zugriff in den Einstellungen oder wähle ein Foto aus der Galerie.';
+
+  @override
+  String get scanOpenSettings => 'Einstellungen öffnen';
+
+  @override
+  String get scanPartialSave =>
+      'Kontakt hinzugefügt, aber Unternehmen oder Position konnten nicht gespeichert werden';
 }

@@ -291,5 +291,8 @@
   "taskDueToday": "आज",
   "taskDueUpcoming": "आगामी",
   "taskDueNone": "बिना तिथि",
-  "clearFilters": "फ़िल्टर साफ़ करें"
+  "clearFilters": "फ़िल्टर साफ़ करें",
+  "scanCameraUnavailable": "कैमरा उपलब्ध नहीं है। सेटिंग्स में अनुमति दें या गैलरी से फ़ोटो चुनें।",
+  "scanOpenSettings": "सेटिंग्स खोलें",
+  "scanPartialSave": "संपर्क जोड़ा गया, लेकिन कंपनी या पद सहेजा नहीं जा सका"
 }

@@ -327,5 +327,8 @@
   "taskDueToday": "Today",
   "taskDueUpcoming": "Upcoming",
   "taskDueNone": "No date",
-  "clearFilters": "Clear filters"
+  "clearFilters": "Clear filters",
+  "scanCameraUnavailable": "Camera unavailable. Allow access in Settings, or pick a photo from the gallery.",
+  "scanOpenSettings": "Open Settings",
+  "scanPartialSave": "Contact added, but company or job title could not be saved"
 }
