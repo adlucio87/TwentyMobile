@@ -10,11 +10,13 @@ export 'base_graphql_connector.dart'
 import 'package:pocketcrm/data/repositories/twenty_company_repository.dart';
 import 'package:pocketcrm/data/repositories/twenty_contact_repository.dart';
 import 'package:pocketcrm/data/repositories/twenty_note_repository.dart';
+import 'package:pocketcrm/data/repositories/twenty_opportunity_repository.dart';
 import 'package:pocketcrm/data/repositories/twenty_task_repository.dart';
 import 'package:pocketcrm/data/repositories/twenty_workflow_repository.dart';
 import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/note.dart';
+import 'package:pocketcrm/domain/models/opportunity.dart';
 import 'package:pocketcrm/domain/models/task.dart';
 import 'package:pocketcrm/domain/models/workflow.dart';
 import 'package:pocketcrm/domain/models/workflow_run.dart';
@@ -37,6 +39,7 @@ class TwentyConnector implements CRMRepository {
   late final TwentyContactRepository _contacts;
   late final TwentyCompanyRepository _companies;
   late final TwentyNoteRepository _notes;
+  late final TwentyOpportunityRepository _opportunities;
   late final TwentyTaskRepository _tasks;
   late final TwentyWorkflowRepository _workflows;
 
@@ -56,6 +59,7 @@ class TwentyConnector implements CRMRepository {
     _contacts = TwentyContactRepository(_base);
     _companies = TwentyCompanyRepository(_base);
     _notes = TwentyNoteRepository(_base);
+    _opportunities = TwentyOpportunityRepository(_base);
     _tasks = TwentyTaskRepository(_base);
     _workflows = TwentyWorkflowRepository(_base);
   }
@@ -192,12 +196,24 @@ class TwentyConnector implements CRMRepository {
       _notes.getNotesByCompany(companyId);
 
   @override
+  Future<List<Note>> getNotesByOpportunity(String opportunityId) =>
+      _notes.getNotesByOpportunity(opportunityId);
+
+  @override
   Future<Note> createNote({
-    required String contactId,
+    String contactId = '',
+    String? companyId,
+    String? opportunityId,
     required String body,
     DateTime? dueAt,
   }) =>
-      _notes.createNote(contactId: contactId, body: body, dueAt: dueAt);
+      _notes.createNote(
+        contactId: contactId,
+        companyId: companyId,
+        opportunityId: opportunityId,
+        body: body,
+        dueAt: dueAt,
+      );
 
   @override
   Future<Note> updateNote(
@@ -230,6 +246,8 @@ class TwentyConnector implements CRMRepository {
     String? body,
     DateTime? dueAt,
     String? contactId,
+    String? companyId,
+    String? opportunityId,
     String? assigneeId,
   }) =>
       _tasks.createTask(
@@ -237,6 +255,8 @@ class TwentyConnector implements CRMRepository {
         body: body,
         dueAt: dueAt,
         contactId: contactId,
+        companyId: companyId,
+        opportunityId: opportunityId,
         assigneeId: assigneeId,
       );
 
@@ -283,4 +303,78 @@ class TwentyConnector implements CRMRepository {
 
   @override
   Future<List<WorkflowRun>> getWorkflowRuns() => _workflows.getWorkflowRuns();
+
+  // ── Opportunities ──
+  @override
+  Future<({List<Opportunity> opportunities, String? endCursor, bool hasNextPage})>
+      getOpportunities({
+    String? search,
+    String? companyId,
+    String? pointOfContactId,
+    int pageSize = 50,
+    String? after,
+  }) =>
+          _opportunities.getOpportunities(
+            search: search,
+            companyId: companyId,
+            pointOfContactId: pointOfContactId,
+            pageSize: pageSize,
+            after: after,
+          );
+
+  @override
+  Future<Opportunity> getOpportunityById(String id) =>
+      _opportunities.getOpportunityById(id);
+
+  @override
+  Future<Opportunity> createOpportunity({
+    required String name,
+    int? amountMicros,
+    String currencyCode = 'EUR',
+    String stage = 'NEW',
+    DateTime? closeDate,
+    String? companyId,
+    String? pointOfContactId,
+  }) =>
+      _opportunities.createOpportunity(
+        name: name,
+        amountMicros: amountMicros,
+        currencyCode: currencyCode,
+        stage: stage,
+        closeDate: closeDate,
+        companyId: companyId,
+        pointOfContactId: pointOfContactId,
+      );
+
+  @override
+  Future<Opportunity> updateOpportunity(
+    String id, {
+    String? name,
+    int? amountMicros,
+    String? currencyCode,
+    String? stage,
+    DateTime? closeDate,
+    bool clearCloseDate = false,
+    String? companyId,
+    bool clearCompany = false,
+    String? pointOfContactId,
+    bool clearPointOfContact = false,
+  }) =>
+      _opportunities.updateOpportunity(
+        id,
+        name: name,
+        amountMicros: amountMicros,
+        currencyCode: currencyCode,
+        stage: stage,
+        closeDate: closeDate,
+        clearCloseDate: clearCloseDate,
+        companyId: companyId,
+        clearCompany: clearCompany,
+        pointOfContactId: pointOfContactId,
+        clearPointOfContact: clearPointOfContact,
+      );
+
+  @override
+  Future<void> deleteOpportunity(String id) =>
+      _opportunities.deleteOpportunity(id);
 }

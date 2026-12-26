@@ -328,6 +328,88 @@
   "taskDueUpcoming": "Upcoming",
   "taskDueNone": "No date",
   "clearFilters": "Clear filters",
+  "navOpportunities": "Opportunities",
+  "customizeNav": "Customize bar",
+  "customizeNavSubtitle": "Choose up to 3 shortcuts for the bottom navigation bar",
+  "pinnedTabs": "Pinned in bottom bar",
+  "availableTabs": "Available shortcuts",
+  "maxTabsReached": "Maximum 3 shortcuts in the bottom bar",
+  "standardObjects": "Workspace",
+  "myObjectsOnly": "Custom only",
+  "fieldsCount": "{count} fields",
+  "@fieldsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resetDefault": "Reset defaults",
+  "whatsapp": "WhatsApp",
+  "message": "Message",
+  "overviewTab": "Details",
+  "activityTab": "Activity",
+  "dealsTab": "Deals",
+  "moreActions": "More actions",
+  "noDetailsAvailable": "No additional details",
+  "justNow": "Just now",
+  "minutesAgo": "{count}m ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count}h ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{count}d ago",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterday": "Yesterday",
+  "openWebsite": "Website",
+  "opportunities": "Opportunities",
+  "opportunityDetails": "Opportunity Details",
+  "searchOpportunities": "Search opportunities...",
+  "noOpportunitiesFound": "No opportunities found",
+  "addOpportunity": "Add Opportunity",
+  "editOpportunity": "Edit Opportunity",
+  "deleteOpportunity": "Delete Opportunity",
+  "deleteOpportunityConfirmMessage": "Are you sure you want to delete {name}?\nThis action cannot be undone.",
+  "@deleteOpportunityConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "opportunityName": "Deal name",
+  "amount": "Amount",
+  "currency": "Currency",
+  "stage": "Stage",
+  "closeDate": "Close date",
+  "pointOfContact": "Point of contact",
+  "pipelineView": "Pipeline",
+  "listView": "List",
+  "moveStage": "Change stage",
+  "totalValue": "Total",
+  "opportunityCreated": "Opportunity created",
+  "opportunityUpdated": "Opportunity updated",
+  "opportunityDeleted": "Opportunity deleted",
+  "kpiOverdue": "Overdue",
+  "kpiToday": "Due today",
+  "kpiTomorrow": "Tomorrow",
   "scanCameraUnavailable": "Camera unavailable. Allow access in Settings, or pick a photo from the gallery.",
   "scanOpenSettings": "Open Settings",
   "scanPartialSave": "Contact added, but company or job title could not be saved"

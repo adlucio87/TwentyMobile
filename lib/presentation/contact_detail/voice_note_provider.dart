@@ -132,16 +132,27 @@ class VoiceNoteNotifier extends _$VoiceNoteNotifier {
     state = VoiceNoteState();
   }
 
-  Future<void> saveNote(String contactId, String text) async {
-    state = state.copyWith(status: VoiceNoteStatus.transcribing); // Using transcribing as loading state
+  Future<void> saveNote(
+    String contactId,
+    String text, {
+    String? companyId,
+    String? opportunityId,
+  }) async {
+    state = state.copyWith(status: VoiceNoteStatus.transcribing);
     try {
       final repo = await ref.read(crmRepositoryProvider.future);
       await repo.createNote(
         contactId: contactId,
+        companyId: companyId,
+        opportunityId: opportunityId,
         body: '🎤 $text',
       );
-      // Invalidate the provider
-      ref.invalidate(contactNotesProvider(contactId));
+      if (contactId.isNotEmpty) {
+        ref.invalidate(contactNotesProvider(contactId));
+      }
+      if (companyId != null && companyId.isNotEmpty) {
+        ref.invalidate(companyNotesProvider(companyId));
+      }
       state = state.copyWith(status: VoiceNoteStatus.idle);
     } catch (e) {
       state = state.copyWith(

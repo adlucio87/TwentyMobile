@@ -1,6 +1,7 @@
 import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/note.dart';
+import 'package:pocketcrm/domain/models/opportunity.dart';
 import 'package:pocketcrm/domain/models/task.dart';
 import 'package:pocketcrm/domain/models/workflow.dart';
 import 'package:pocketcrm/domain/models/workflow_run.dart';
@@ -52,7 +53,14 @@ abstract class CRMRepository {
   // Notes
   Future<List<Note>> getNotesByContact(String contactId);
   Future<List<Note>> getNotesByCompany(String companyId);
-  Future<Note> createNote({required String contactId, required String body, DateTime? dueAt});
+  Future<List<Note>> getNotesByOpportunity(String opportunityId);
+  Future<Note> createNote({
+    String contactId = '',
+    String? companyId,
+    String? opportunityId,
+    required String body,
+    DateTime? dueAt,
+  });
   Future<Note> updateNote(String id, {required String body, DateTime? dueAt});
   Future<void> deleteNote(String id);
 
@@ -67,6 +75,8 @@ abstract class CRMRepository {
     String? body,
     DateTime? dueAt,
     String? contactId,
+    String? companyId,
+    String? opportunityId,
     String? assigneeId,
   });
   Future<Task> updateTask(String id, {
@@ -81,6 +91,40 @@ abstract class CRMRepository {
 
   // Today screen queries
   Future<List<Contact>> getRecentContacts({int limit = 5});
+
+  // Opportunities
+  Future<({List<Opportunity> opportunities, String? endCursor, bool hasNextPage})>
+      getOpportunities({
+    String? search,
+    String? companyId,
+    String? pointOfContactId,
+    int pageSize = 50,
+    String? after,
+  });
+  Future<Opportunity> getOpportunityById(String id);
+  Future<Opportunity> createOpportunity({
+    required String name,
+    int? amountMicros,
+    String currencyCode = 'EUR',
+    String stage = 'NEW',
+    DateTime? closeDate,
+    String? companyId,
+    String? pointOfContactId,
+  });
+  Future<Opportunity> updateOpportunity(
+    String id, {
+    String? name,
+    int? amountMicros,
+    String? currencyCode,
+    String? stage,
+    DateTime? closeDate,
+    bool clearCloseDate = false,
+    String? companyId,
+    bool clearCompany = false,
+    String? pointOfContactId,
+    bool clearPointOfContact = false,
+  });
+  Future<void> deleteOpportunity(String id);
 
   // Workflows
   Future<List<Workflow>> getManualWorkflows({required String objectType});

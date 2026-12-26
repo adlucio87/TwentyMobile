@@ -3,9 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:gql/language.dart' show parseString;
 import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:pocketcrm/data/connectors/base_graphql_connector.dart';
-import 'package:pocketcrm/domain/models/note.dart';
-
 import 'package:pocketcrm/data/graphql/crm_queries.dart';
+import 'package:pocketcrm/domain/models/note.dart';
 
 class TwentyNoteRepository {
   final BaseGraphQLConnector _base;
@@ -64,10 +63,38 @@ class TwentyNoteRepository {
         .toList();
   }
 
+  Future<List<Note>> getNotesByOpportunity(String opportunityId) async {
+    const String query = getNotesByOpportunityQuery;
+
+    final QueryOptions options = QueryOptions(
+      document: parseString(query),
+      variables: {'opportunityId': opportunityId},
+      fetchPolicy: FetchPolicy.networkOnly,
+    );
+
+    final QueryResult result = await _base.queryWithRefresh(options);
+    _base.handleResultException(result);
+
+    final edges = result.data?['noteTargets']?['edges'] as List?;
+    if (edges == null) return [];
+
+    return edges
+        .map((e) {
+          final node = e['node'];
+          if (node == null || node['note'] == null) return null;
+          return Note.fromTwenty(node['note'] as Map<String, dynamic>);
+        })
+        .where((e) => e != null)
+        .cast<Note>()
+        .toList();
+  }
+
   Future<Note> createNote({
-    required String contactId,
+    String contactId = '',
+    String? companyId,
+    String? opportunityId,
     required String body,
-    DateTime? dueAt, // Kept in interface but ignored for GraphQL Note
+    DateTime? dueAt,
   }) async {
     const String mutation = createNoteMutation;
 
@@ -95,17 +122,27 @@ class TwentyNoteRepository {
     final data = result.data?['createNote'];
     final note = Note.fromTwenty(data as Map<String, dynamic>);
 
-    const String targetMutation = createNoteTargetMutation;
-    final targetInput = {'noteId': note.id, 'targetPersonId': contactId};
-    final MutationOptions targetOptions = MutationOptions(
-      document: parseString(targetMutation),
-      variables: {'input': targetInput},
-    );
-    final targetResult = await _base.mutateWithRefresh(targetOptions);
-    if (targetResult.hasException) {
-      debugPrint(
-        'Warning: Failed to link note to contact: ${targetResult.exception}',
+    final targetInput = <String, dynamic>{'noteId': note.id};
+    if (contactId.isNotEmpty) {
+      targetInput['targetPersonId'] = contactId;
+    } else if (companyId != null && companyId.isNotEmpty) {
+      targetInput['targetCompanyId'] = companyId;
+    } else if (opportunityId != null && opportunityId.isNotEmpty) {
+      targetInput['targetOpportunityId'] = opportunityId;
+    }
+
+    if (targetInput.length > 1) {
+      const String targetMutation = createNoteTargetMutation;
+      final MutationOptions targetOptions = MutationOptions(
+        document: parseString(targetMutation),
+        variables: {'input': targetInput},
       );
+      final targetResult = await _base.mutateWithRefresh(targetOptions);
+      if (targetResult.hasException) {
+        debugPrint(
+          'Warning: Failed to link note target: ${targetResult.exception}',
+        );
+      }
     }
 
     return note;
@@ -114,7 +151,7 @@ class TwentyNoteRepository {
   Future<Note> updateNote(
     String id, {
     required String body,
-    DateTime? dueAt, // Kept in interface but ignored for GraphQL Note
+    DateTime? dueAt,
   }) async {
     const String mutation = updateNoteMutation;
 

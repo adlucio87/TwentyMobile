@@ -1,46 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/domain/models/note.dart';
-import 'package:pocketcrm/shared/widgets/block_note_renderer.dart';
 import 'package:pocketcrm/presentation/notes/edit_note_sheet.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
+import 'package:pocketcrm/shared/widgets/block_note_renderer.dart';
 
 class NoteCard extends StatelessWidget {
   final Note note;
   final String? contactId;
   final String? companyId;
-  const NoteCard({super.key, required this.note, this.contactId, this.companyId});
+  final String? opportunityId;
+
+  const NoteCard({
+    super.key,
+    required this.note,
+    this.contactId,
+    this.companyId,
+    this.opportunityId,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final localeStr = Localizations.localeOf(context).toString();
+    final timeStr = note.createdAt != null
+        ? formatRelativeDate(note.createdAt!, l10n, locale: localeStr)
+        : null;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _openFullNote(context),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(14.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.sticky_note_2_outlined,
+                    size: 15,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      timeStr ?? l10n.notes,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.open_in_full_rounded,
+                    size: 13,
+                    color: theme.colorScheme.onSurfaceVariant
+                        .withValues(alpha: 0.45),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               LimitedBox(
                 maxHeight: 120,
                 child: IgnorePointer(
                   child: BlockNoteRenderer(json: note.body, compact: true),
                 ),
               ),
-              if (note.createdAt != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Spacer(),
-                    Text(
-                      note.createdAt!.toLocal().toString().split('.')[0],
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
@@ -49,61 +78,61 @@ class NoteCard extends StatelessWidget {
   }
 
   void _openFullNote(BuildContext context) {
+    final l10n = context.l10n;
+    final localeStr = Localizations.localeOf(context).toString();
+    final timeStr = note.createdAt != null
+        ? formatRelativeDate(note.createdAt!, l10n, locale: localeStr)
+        : l10n.notes;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
       builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.9,
+        initialChildSize: 0.85,
         minChildSize: 0.4,
-        maxChildSize: 1.0,
+        maxChildSize: 0.96,
         expand: false,
         builder: (ctx, scrollController) => Column(
           children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
               child: Row(
                 children: [
+                  Icon(
+                    Icons.sticky_note_2_outlined,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      note.createdAt != null
-                          ? note.createdAt!.toLocal().toString().split('.')[0]
-                          : 'Note',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      timeStr,
+                      style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
+                  if (contactId != null ||
+                      companyId != null ||
+                      opportunityId != null)
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      tooltip: l10n.editNote,
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => EditNoteSheet(
+                            note: note,
+                            contactId: contactId,
+                            companyId: companyId,
+                            opportunityId: opportunityId,
+                          ),
+                        );
+                      },
+                    ),
                   IconButton(
-                    icon: const Icon(Icons.edit, size: 20),
-                    tooltip: 'Edit note',
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => EditNoteSheet(
-                          note: note,
-                          contactId: contactId,
-                          companyId: companyId,
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded, size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],

@@ -1,24 +1,23 @@
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
 import 'dart:io' show Platform;
+import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/providers.dart';
-import 'package:flutter_contacts/flutter_contacts.dart' as fc;
-import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
-import 'package:pocketcrm/presentation/shared/snackbar_helper.dart';
-import 'package:pocketcrm/shared/widgets/phone_input_field.dart';
-import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
-import 'package:pocketcrm/presentation/shared/swipe_action_wrapper.dart';
+import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/core/utils/platform_utils.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
-import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
 import 'package:pocketcrm/presentation/scan/scan_card_screen.dart';
+import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
+import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
+import 'package:pocketcrm/presentation/shared/snackbar_helper.dart';
+import 'package:pocketcrm/presentation/shared/swipe_action_wrapper.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
+import 'package:pocketcrm/shared/widgets/phone_input_field.dart';
 
 class ContactsScreen extends ConsumerStatefulWidget {
   const ContactsScreen({super.key});
@@ -29,6 +28,7 @@ class ContactsScreen extends ConsumerStatefulWidget {
 
 class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   Timer? _debounce;
+  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -40,6 +40,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -54,7 +55,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
 
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
+    _debounce = Timer(const Duration(milliseconds: 400), () {
       ref.read(contactsProvider.notifier).search(query);
     });
   }
@@ -62,25 +63,24 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final contactsAsync = ref.watch(contactsProvider);
+    final count = contactsAsync.valueOrNull?.length;
 
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          decoration: InputDecoration(
-            hintText: l10n.searchContacts,
-            prefixIcon: const Icon(Icons.search),
-            contentPadding: const EdgeInsets.symmetric(vertical: 0),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide.none,
-            ),
-            filled: true,
-            fillColor: Theme.of(context).brightness == Brightness.dark
-                ? Theme.of(context).colorScheme.surfaceContainerHighest
-                : Colors.white,
-          ),
-          onChanged: _onSearchChanged,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Text(l10n.contacts),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              TwentyPillBadge(
+                label: '$count',
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ],
         ),
         actions: [
           if (PlatformUtils.supportsScan)
@@ -93,147 +93,179 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               ),
             ),
         ],
-      ),
-      body: ConstrainedContent(child: contactsAsync.when(
-        data: (contacts) {
-          if (contacts.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: () async => ref.refresh(contactsProvider.future),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.7,
-                  child: EmptyStateWidget(
-                    icon: Icons.people_outline,
-                    title: l10n.noContactsFound,
-                    message: l10n.noResultsMatchSearch,
-                  ),
-                ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: ConstrainedContent(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: TwentySearchField(
+                controller: _searchController,
+                hintText: l10n.searchContacts,
+                onChanged: _onSearchChanged,
               ),
-            );
-          }
-          final notifier = ref.read(contactsProvider.notifier);
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(contactsProvider);
-              await ref.read(contactsProvider.future);
-            },
-            child: ListView.separated(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: contacts.length + 1, // +1 for footer
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemBuilder: (context, index) {
-                // Footer: spinner or end-of-list indicator
-                if (index == contacts.length) {
-                  if (notifier.hasNextPage) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  } else {
-                    return const SizedBox.shrink();
-                  }
-                }
-                final contact = contacts[index];
-                final bgColor = ColorUtils.avatarColor(contact.firstName);
-                return SwipeActionWrapper(
-                  itemKey: ValueKey('contact_${contact.id}'),
-                  confirmTitle: 'Delete contact',
-                  confirmMessage:
-                      'Are you sure you want to delete ${contact.firstName} ${contact.lastName}?\nThis action cannot be undone.',
-                  onDelete: () async {
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    try {
-                      await ref
-                          .read(contactsProvider.notifier)
-                          .deleteContact(contact.id);
-                      if (context.mounted) {
-                        SnackbarHelper.showSuccess(context, 'Contact deleted');
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        SnackbarHelper.showError(
-                          context,
-                          'Error during deletion',
-                        );
-                      }
-                    }
-                  },
-                  onEdit: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.vertical(top: Radius.circular(20)),
-                      ),
-                      builder: (_) => EditContactSheet(contact: contact),
-                    );
-                  },
-                  child: Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      leading: CircleAvatar(
-                        radius: 24,
-                        backgroundColor: bgColor.withValues(alpha: 0.2),
-                        backgroundImage:
-                            (contact.avatarUrl != null &&
-                                contact.avatarUrl!.isNotEmpty)
-                            ? CachedNetworkImageProvider(contact.avatarUrl!)
-                            : null,
-                        child: contact.avatarUrl == null
-                            ? Text(
-                                contact.firstName.isNotEmpty
-                                    ? contact.firstName[0].toUpperCase()
-                                    : '?',
-                                style: TextStyle(
-                                  color: bgColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              )
-                            : null,
-                      ),
-                      title: Text(
-                        '${contact.firstName} ${contact.lastName}',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        contact.companyName ?? contact.email ?? 'No details',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        size: 20,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.3),
-                      ),
-                      onTap: () => context.push('/contacts/${contact.id}'),
+            ),
+          ),
+        ),
+      ),
+      body: ConstrainedContent(
+        child: contactsAsync.when(
+          data: (contacts) {
+            if (contacts.isEmpty) {
+              return RefreshIndicator(
+                onRefresh: () async => ref.refresh(contactsProvider.future),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.65,
+                    child: EmptyStateWidget(
+                      icon: Icons.people_outline,
+                      title: l10n.noContactsFound,
+                      message: l10n.noResultsMatchSearch,
                     ),
                   ),
-                );
+                ),
+              );
+            }
+            final notifier = ref.read(contactsProvider.notifier);
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(contactsProvider);
+                await ref.read(contactsProvider.future);
               },
-            ),
-          );
-        },
-        loading: () => const ListSkeleton(),
-        error: (err, stack) => ErrorStateWidget(
-          title: 'Loading error',
-          message: err.toString().replaceAll('Exception: ', ''),
-          onRetry: () {
-            ref.invalidate(contactsProvider);
+              child: ListView.separated(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: contacts.length + 1,
+                separatorBuilder: (context, index) => const SizedBox(height: 6),
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 88),
+                itemBuilder: (context, index) {
+                  if (index == contacts.length) {
+                    if (notifier.hasNextPage) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }
+                  final contact = contacts[index];
+                  final fullName = '${contact.firstName} ${contact.lastName}'.trim();
+                  return SwipeActionWrapper(
+                    itemKey: ValueKey('contact_${contact.id}'),
+                    confirmTitle: l10n.deleteContact,
+                    confirmMessage: l10n.deleteContactConfirmMessage(fullName),
+                    onDelete: () async {
+                      if (!await DemoUtils.checkDemoAction(context, ref)) return;
+                      try {
+                        await ref
+                            .read(contactsProvider.notifier)
+                            .deleteContact(contact.id);
+                        if (context.mounted) {
+                          SnackbarHelper.showSuccess(context, l10n.contactDeleted);
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          SnackbarHelper.showError(context, l10n.errorDuringDeletion);
+                        }
+                      }
+                    },
+                    onEdit: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => EditContactSheet(contact: contact),
+                      );
+                    },
+                    child: Card(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => context.push('/contacts/${contact.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              TwentyAvatar(
+                                label: fullName,
+                                imageUrl: contact.avatarUrl,
+                                size: 42,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      fullName.isNotEmpty ? fullName : '—',
+                                      style: theme.textTheme.titleMedium,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        if (contact.companyName != null &&
+                                            contact.companyName!.isNotEmpty) ...[
+                                          Icon(
+                                            Icons.business_outlined,
+                                            size: 13,
+                                            color: theme.colorScheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              contact.companyName!,
+                                              style: theme.textTheme.bodySmall?.copyWith(
+                                                color: theme.colorScheme.onSurfaceVariant,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ] else
+                                          Expanded(
+                                            child: Text(
+                                              contact.email ??
+                                                  contact.phone ??
+                                                  l10n.noDetailsAvailable,
+                                              style: theme.textTheme.bodySmall,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
           },
+          loading: () => const ListSkeleton(),
+          error: (err, stack) => ErrorStateWidget(
+            title: l10n.loadingError,
+            message: err.toString().replaceAll('Exception: ', ''),
+            onRetry: () => ref.invalidate(contactsProvider),
+          ),
         ),
-      )),
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.addContact,
         onPressed: () async {
@@ -249,9 +281,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => const AddContactSheet(),
     );
   }
@@ -275,8 +304,17 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
   String? _errorMessage;
 
   bool _isValidEmail(String email) {
-    if (email.isEmpty) return true; // Optional
+    if (email.isEmpty) return true;
     return email.contains('@') && email.contains('.');
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
   }
 
   @override
@@ -287,7 +325,7 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 24,
         right: 24,
-        top: 24,
+        top: 12,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -304,7 +342,7 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   IconButton(
-                    icon: const Icon(Icons.import_contacts),
+                    icon: const Icon(Icons.import_contacts_outlined),
                     tooltip: l10n.importFromContacts,
                     onPressed: _isLoading
                         ? null
@@ -313,8 +351,8 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                                   fc.PermissionType.read,
                                 ) ==
                                 fc.PermissionStatus.granted) {
-                              final pickedContact = await fc.FlutterContacts.native
-                                  .showPicker(
+                              final pickedContact =
+                                  await fc.FlutterContacts.native.showPicker(
                                 properties: {
                                   fc.ContactProperty.name,
                                   fc.ContactProperty.phone,
@@ -323,16 +361,19 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                               );
                               if (pickedContact != null) {
                                 fc.Contact? contact = pickedContact;
-                                if (contact.phones.isEmpty && contact.emails.isEmpty && pickedContact.id != null) {
+                                if (contact.phones.isEmpty &&
+                                    contact.emails.isEmpty &&
+                                    pickedContact.id != null) {
                                   contact = await fc.FlutterContacts.get(
-                                    pickedContact.id!,
-                                    properties: {
-                                      fc.ContactProperty.name,
-                                      fc.ContactProperty.phone,
-                                      fc.ContactProperty.email,
-                                    },
-                                    androidLookup: Platform.isAndroid,
-                                  ) ?? pickedContact;
+                                        pickedContact.id!,
+                                        properties: {
+                                          fc.ContactProperty.name,
+                                          fc.ContactProperty.phone,
+                                          fc.ContactProperty.email,
+                                        },
+                                        androidLookup: Platform.isAndroid,
+                                      ) ??
+                                      pickedContact;
                                 }
 
                                 setState(() {
@@ -342,28 +383,43 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
 
                                   final String firstName = fName.isNotEmpty
                                       ? fName
-                                      : (dName.isNotEmpty ? dName.split(' ').first : '');
+                                      : (dName.isNotEmpty
+                                          ? dName.split(' ').first
+                                          : '');
                                   final String lastName = lName.isNotEmpty
                                       ? lName
-                                      : (dName.contains(' ') ? dName.split(' ').sublist(1).join(' ') : '');
+                                      : (dName.contains(' ')
+                                          ? dName.split(' ').sublist(1).join(' ')
+                                          : '');
 
                                   _firstNameController.text = firstName;
                                   _lastNameController.text = lastName;
 
                                   final loadedContact = contact;
-                                  if (loadedContact != null && loadedContact.phones.isNotEmpty) {
-                                    final phoneObj = loadedContact.phones.firstWhere(
-                                      (p) => p.number.trim().isNotEmpty || (p.normalizedNumber?.trim().isNotEmpty ?? false),
+                                  if (loadedContact != null &&
+                                      loadedContact.phones.isNotEmpty) {
+                                    final phoneObj =
+                                        loadedContact.phones.firstWhere(
+                                      (p) =>
+                                          p.number.trim().isNotEmpty ||
+                                          (p.normalizedNumber?.trim().isNotEmpty ??
+                                              false),
                                       orElse: () => loadedContact.phones.first,
                                     );
-                                    final phone = phoneObj.number.trim().isNotEmpty ? phoneObj.number.trim() : (phoneObj.normalizedNumber?.trim() ?? '');
+                                    final phone = phoneObj.number.trim().isNotEmpty
+                                        ? phoneObj.number.trim()
+                                        : (phoneObj.normalizedNumber?.trim() ?? '');
                                     _phoneController.text = phone;
                                   }
-                                  if (loadedContact != null && loadedContact.emails.isNotEmpty) {
-                                    final email = loadedContact.emails.firstWhere(
-                                      (e) => e.address.trim().isNotEmpty,
-                                      orElse: () => loadedContact.emails.first,
-                                    ).address.trim();
+                                  if (loadedContact != null &&
+                                      loadedContact.emails.isNotEmpty) {
+                                    final email = loadedContact.emails
+                                        .firstWhere(
+                                          (e) => e.address.trim().isNotEmpty,
+                                          orElse: () => loadedContact.emails.first,
+                                        )
+                                        .address
+                                        .trim();
                                     _emailController.text = email;
                                   }
                                 });
@@ -373,30 +429,31 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _firstNameController,
                 decoration: InputDecoration(labelText: l10n.firstName),
-                validator: (v) => v?.isEmpty == true ? (l10n.requiredField) : null,
+                validator: (v) => v?.isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _lastNameController,
                 decoration: InputDecoration(labelText: l10n.lastName),
-                validator: (v) => v?.trim().isEmpty == true ? (l10n.requiredField) : null,
+                validator: (v) =>
+                    v?.trim().isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _emailController,
                 decoration: InputDecoration(labelText: l10n.email),
                 keyboardType: TextInputType.emailAddress,
                 validator: (v) =>
-                    !_isValidEmail(v ?? '') ? (l10n.invalidEmailFormat) : null,
+                    !_isValidEmail(v ?? '') ? l10n.invalidEmailFormat : null,
                 enabled: !_isLoading,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -407,7 +464,7 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                       fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   AbsorbPointer(
                     absorbing: _isLoading,
                     child: PhoneInputField(
@@ -422,53 +479,19 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: Colors.red.shade700,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: TextStyle(
-                            color: Colors.red.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                TwentyErrorBanner(message: _errorMessage!),
               ],
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: _isLoading
                     ? null
                     : () async {
-                        setState(() {
-                          _errorMessage = null;
-                        });
+                        setState(() => _errorMessage = null);
                         if (_formKey.currentState!.validate()) {
-                          setState(() {
-                            _isLoading = true;
-                          });
-
+                          setState(() => _isLoading = true);
                           final navigator = Navigator.of(context);
-
                           try {
-                            await ref
-                                .read(contactsProvider.notifier)
-                                .addContact(
+                            await ref.read(contactsProvider.notifier).addContact(
                                   firstName: _firstNameController.text.trim(),
                                   lastName: _lastNameController.text.trim(),
                                   email: _emailController.text.trim().isNotEmpty
@@ -480,7 +503,7 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                                 );
 
                             if (context.mounted) {
-                              navigator.pop(); // Pop solo se successo
+                              navigator.pop();
                               SnackbarHelper.showSuccess(
                                 context,
                                 l10n.contactAdded,
@@ -488,7 +511,6 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                             }
                           } catch (e) {
                             if (mounted) {
-                              // Extract a readable message if it's a GraphQL error
                               String errorMsg = e.toString();
                               if (errorMsg.contains('INVALID_PHONE_NUMBER')) {
                                 errorMsg =
@@ -498,9 +520,8 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                               )) {
                                 errorMsg = 'Phone number rejected by server.';
                               } else if (errorMsg.contains('Exception:')) {
-                                errorMsg = errorMsg
-                                    .replaceAll('Exception:', '')
-                                    .trim();
+                                errorMsg =
+                                    errorMsg.replaceAll('Exception:', '').trim();
                               }
 
                               setState(() {
@@ -519,7 +540,7 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                       )
                     : Text(l10n.saveContact),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
             ],
           ),
         ),

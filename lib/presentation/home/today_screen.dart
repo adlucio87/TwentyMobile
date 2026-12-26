@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:pocketcrm/core/di/providers.dart';
+import 'package:pocketcrm/core/theme/app_colors.dart';
 import 'package:pocketcrm/presentation/home/today_provider.dart';
 import 'package:pocketcrm/presentation/home/widgets/task_today_card.dart';
 import 'package:pocketcrm/presentation/home/widgets/recent_contacts_row.dart';
@@ -15,6 +17,7 @@ import 'package:pocketcrm/presentation/scan/scan_card_screen.dart';
 import 'package:pocketcrm/presentation/contacts/contacts_screen.dart';
 import 'package:pocketcrm/presentation/tasks/tasks_screen.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -24,62 +27,156 @@ class TodayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final todayState = ref.watch(todayNotifierProvider);
+    final userName = ref.watch(currentUserNameProvider).valueOrNull ?? '';
+    final theme = Theme.of(context);
+
+    final now = DateTime.now();
+    final hour = now.hour;
+    String greeting = l10n.greetingMorning;
+    if (hour >= 12 && hour < 18) {
+      greeting = l10n.greetingAfternoon;
+    } else if (hour >= 18 && hour < 24) {
+      greeting = l10n.greetingEvening;
+    } else if (hour >= 0 && hour < 5) {
+      greeting = l10n.greetingNight;
+    }
+
+    final localeStr = Localizations.localeOf(context).toString();
+    final dateString = DateFormat('EEEE, d MMMM', localeStr).format(now);
+    final formattedDate = dateString.isNotEmpty
+        ? dateString.replaceFirst(dateString[0], dateString[0].toUpperCase())
+        : dateString;
 
     return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 68,
+        titleSpacing: 16,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              formattedDate,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              userName.isNotEmpty ? '$greeting, ${userName.split(' ').first}' : greeting,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              tooltip: l10n.settings,
+              onPressed: () => context.push('/settings'),
+              icon: userName.isNotEmpty
+                  ? TwentyAvatar(label: userName, size: 32)
+                  : Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: theme.dividerColor),
+                      ),
+                      child: const Icon(Icons.tune_rounded, size: 18),
+                    ),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: SpeedDial(
         icon: Icons.add,
         activeIcon: Icons.close,
-        spacing: 3,
-        childPadding: const EdgeInsets.all(5),
-        spaceBetweenChildren: 4,
+        spacing: 6,
+        childPadding: const EdgeInsets.all(4),
+        spaceBetweenChildren: 6,
         tooltip: l10n.add,
         heroTag: 'speed-dial-hero-tag',
-        elevation: 8.0,
+        elevation: 2.0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         animationCurve: Curves.easeOutCubic,
         isOpenOnStart: false,
-        label: Text(l10n.newAction),
+        onOpen: () => HapticFeedback.selectionClick(),
         children: [
           SpeedDialChild(
-            child: const Icon(Icons.document_scanner),
-            backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
-            foregroundColor: Theme.of(context).colorScheme.onTertiaryContainer,
+            child: const Icon(Icons.document_scanner_outlined, size: 20),
+            backgroundColor: theme.cardColor,
+            foregroundColor: theme.colorScheme.onSurface,
+            labelBackgroundColor: theme.cardColor,
+            labelStyle: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: theme.dividerColor),
+            ),
+            elevation: 1,
             label: l10n.scanBusinessCard,
             onTap: () {
               if (!PlatformUtils.supportsScan) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(l10n.onlyMobileScan),
-                ));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.onlyMobileScan)),
+                );
                 return;
               }
-              Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ScanCardScreen()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ScanCardScreen()),
+              );
             },
           ),
           SpeedDialChild(
-            child: const Icon(Icons.person_add),
-            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-            foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+            child: const Icon(Icons.person_add_outlined, size: 20),
+            backgroundColor: theme.cardColor,
+            foregroundColor: theme.colorScheme.onSurface,
+            labelBackgroundColor: theme.cardColor,
+            labelStyle: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: theme.dividerColor),
+            ),
+            elevation: 1,
             label: l10n.newContact,
             onTap: () => showModalBottomSheet(
               context: context,
               isScrollControlled: true,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
               builder: (context) => const AddContactSheet(),
             ),
           ),
           SpeedDialChild(
-            child: const Icon(Icons.add_task),
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+            child: const Icon(Icons.add_task_rounded, size: 20),
+            backgroundColor: theme.cardColor,
+            foregroundColor: theme.colorScheme.primary,
+            labelBackgroundColor: theme.cardColor,
+            labelStyle: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: theme.dividerColor),
+            ),
+            elevation: 1,
             label: l10n.newQuickTask,
             onTap: () => showModalBottomSheet(
               context: context,
               isScrollControlled: true,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
               builder: (context) => const AddTaskSheet(),
             ),
           ),
@@ -87,248 +184,293 @@ class TodayScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(todayNotifierProvider.notifier).refresh(),
-        child: ConstrainedContent(child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverAppBar(
-              floating: true,
-              pinned: true,
-              expandedHeight: 110.0,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.settings),
-                  onPressed: () => context.push('/settings'),
-                  tooltip: l10n.settings,
-                ),
-              ],
-              flexibleSpace: LayoutBuilder(
-                builder: (context, constraints) {
-                  final top = constraints.biggest.height;
-                  final statusBarHeight = MediaQuery.of(context).padding.top;
-                  final minHeight = kToolbarHeight + statusBarHeight;
-                  final maxHeight = 110.0 + statusBarHeight;
-                  final t = ((top - minHeight) / (maxHeight - minHeight)).clamp(0.0, 1.0);
+        child: ConstrainedContent(
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              todayState.when(
+                data: (data) {
+                  final hasOverdue = data.overdueTasks.isNotEmpty;
+                  final hasToday = data.todayTasks.isNotEmpty;
+                  final hasTomorrow = data.tomorrowTasks.isNotEmpty;
+                  final hasRecent = data.recentContacts.isNotEmpty;
 
-                  return Consumer(
-                    builder: (context, ref, child) {
-                      final userNameAsync = ref.watch(currentUserNameProvider);
-                      final userName = userNameAsync.valueOrNull ?? 'User';
-
-                      final now = DateTime.now();
-                      final hour = now.hour;
-                      String greeting = l10n.greetingMorning;
-                      if (hour >= 12 && hour < 18) {
-                        greeting = l10n.greetingAfternoon;
-                      } else if (hour >= 18 && hour < 24) {
-                        greeting = l10n.greetingEvening;
-                      } else if (hour >= 0 && hour < 5) {
-                        greeting = l10n.greetingNight;
-                      }
-
-                      final localeStr = Localizations.localeOf(context).toString();
-                      final dateFormat = DateFormat('EEEE, d MMMM y', localeStr);
-                      final dateString = dateFormat.format(now);
-                      final formattedDate = dateString.replaceFirst(dateString[0], dateString[0].toUpperCase());
-
-                      return Stack(
+                  if (!hasOverdue && !hasToday && !hasTomorrow) {
+                    return SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Positioned(
-                            left: 20,
-                            right: 20,
-                            bottom: 16,
-                            child: Stack(
-                              alignment: Alignment.bottomLeft,
-                              children: [
-                                Opacity(
-                                  opacity: t,
-                                  child: Transform.translate(
-                                    offset: Offset(0, 10 * (1 - t)),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          greeting,
-                                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          formattedDate,
-                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                          ),
-                                        ),
-                                        if (userName.isNotEmpty) ...[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            userName,
-                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Opacity(
-                                  opacity: 1 - t,
-                                  child: Transform.translate(
-                                    offset: Offset(0, -10 * t),
-                                    child: Text(
-                                      formattedDate,
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          if (hasRecent) ...[
+                            SectionHeader(title: l10n.recentContacts),
+                            RecentContactsRow(contacts: data.recentContacts),
+                            const Spacer(),
+                          ],
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: (theme.brightness == Brightness.dark
+                                      ? AppColors.darkSuccess
+                                      : AppColors.lightSuccess)
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: (theme.brightness == Brightness.dark
+                                        ? AppColors.darkSuccess
+                                        : AppColors.lightSuccess)
+                                    .withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.task_alt_rounded,
+                              size: 32,
+                              color: theme.brightness == Brightness.dark
+                                  ? AppColors.darkSuccess
+                                  : AppColors.lightSuccess,
                             ),
                           ),
+                          const SizedBox(height: 18),
+                          Text(
+                            l10n.allInOrder,
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.noTasksDueToday,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: 170,
+                            child: FilledButton(
+                              onPressed: () => showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                builder: (context) => const AddTaskSheet(),
+                              ),
+                              child: Text(l10n.addTask),
+                            ),
+                          ),
+                          if (hasRecent) const Spacer(flex: 2),
                         ],
-                      );
-                    },
+                      ),
+                    );
+                  }
+
+                  return SliverList(
+                    delegate: SliverChildListDelegate([
+                      _TodayKpiStrip(
+                        overdueCount: data.overdueTasks.length,
+                        todayCount: data.todayTasks.length,
+                        tomorrowCount: data.tomorrowTasks.length,
+                      ),
+                      if (hasOverdue) ...[
+                        SectionHeader(
+                          title: l10n.overdueTasks,
+                          count: data.overdueTasks.length,
+                          countColor: theme.colorScheme.error,
+                        ),
+                        ...data.overdueTasks.map(
+                          (t) => TaskTodayCard(task: t, isOverdue: true),
+                        ),
+                      ],
+                      SectionHeader(
+                        title: l10n.todayTasks,
+                        count: data.todayTasks.length,
+                      ),
+                      if (hasToday)
+                        ...data.todayTasks.map((t) => TaskTodayCard(task: t))
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            l10n.noTasksToday,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      if (hasTomorrow) ...[
+                        SectionHeader(
+                          title: l10n.tomorrowTasks,
+                          count: data.tomorrowTasks.length,
+                          countColor: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        ...data.tomorrowTasks
+                            .take(3)
+                            .map((t) => TaskTodayCard(task: t)),
+                        if (data.tomorrowTasks.length > 3)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 16, top: 8),
+                            child: Text(
+                              l10n.andMoreTasks(data.tomorrowTasks.length - 3),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
+                      if (hasRecent) ...[
+                        SectionHeader(title: l10n.recentContacts),
+                        RecentContactsRow(contacts: data.recentContacts),
+                      ],
+                      const SizedBox(height: 88),
+                    ]),
                   );
                 },
-              ),
-            ),
-            todayState.when(
-              data: (data) {
-                final hasOverdue = data.overdueTasks.isNotEmpty;
-                final hasToday = data.todayTasks.isNotEmpty;
-                final hasTomorrow = data.tomorrowTasks.isNotEmpty;
-                final hasRecent = data.recentContacts.isNotEmpty;
-
-                if (!hasOverdue && !hasToday && !hasTomorrow) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (hasRecent) ...[
-                          SectionHeader(title: l10n.recentContacts),
-                          RecentContactsRow(contacts: data.recentContacts),
-                          const Spacer(),
-                        ],
-                        const Text("🎉", style: TextStyle(fontSize: 64)),
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n.allInOrder,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.noTasksDueToday,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: () => showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                loading: () => SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Shimmer.fromColors(
+                      baseColor: theme.colorScheme.surfaceContainerHighest,
+                      highlightColor: theme.colorScheme.surface,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: List.generate(
+                              3,
+                              (index) => Expanded(
+                                child: Container(
+                                  height: 66,
+                                  margin: EdgeInsets.only(right: index < 2 ? 8 : 0),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
                             ),
-                            builder: (context) => const AddTaskSheet(),
                           ),
-                          child: Text(l10n.addTask),
-                        ),
-                        if (hasRecent) const Spacer(flex: 2),
-                      ],
-                    ),
-                  );
-                }
-
-                return SliverList(
-                  delegate: SliverChildListDelegate([
-                    if (hasOverdue) ...[
-                      SectionHeader(
-                        title: l10n.overdueTasks,
-                        count: data.overdueTasks.length,
-                        countColor: Theme.of(context).colorScheme.error,
-                      ),
-                      ...data.overdueTasks.map((t) => TaskTodayCard(task: t, isOverdue: true)),
-                    ],
-
-                    SectionHeader(
-                      title: l10n.todayTasks,
-                      count: data.todayTasks.length,
-                    ),
-                    if (hasToday)
-                      ...data.todayTasks.map((t) => TaskTodayCard(task: t))
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: Text(l10n.noTasksToday, style: Theme.of(context).textTheme.bodyMedium),
-                      ),
-
-                    if (hasTomorrow) ...[
-                      SectionHeader(title: l10n.tomorrowTasks),
-                      ...data.tomorrowTasks.take(3).map((t) => Opacity(
-                        opacity: 0.7,
-                        child: TaskTodayCard(task: t),
-                      )),
-                      if (data.tomorrowTasks.length > 3)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 16, top: 8),
-                          child: Text(
-                            l10n.andMoreTasks(data.tomorrowTasks.length - 3),
-                            style: Theme.of(context).textTheme.bodySmall,
+                          Container(
+                            width: 110,
+                            height: 16,
+                            color: Colors.white,
+                            margin: const EdgeInsets.only(top: 24, bottom: 10),
                           ),
-                        ),
-                    ],
-
-                    if (hasRecent) ...[
-                      SectionHeader(title: l10n.recentContacts),
-                      RecentContactsRow(contacts: data.recentContacts),
-                    ],
-
-                    const SizedBox(height: 80), // Padding for FAB
-                  ]),
-                );
-              },
-              loading: () => SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Shimmer.fromColors(
-                    baseColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    highlightColor: Theme.of(context).colorScheme.surface,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(width: 100, height: 20, color: Colors.white, margin: const EdgeInsets.only(top: 20, bottom: 8)),
-                        Container(height: 70, width: double.infinity, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), margin: const EdgeInsets.symmetric(vertical: 4)),
-                        Container(height: 70, width: double.infinity, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), margin: const EdgeInsets.symmetric(vertical: 4)),
-
-                        Container(width: 100, height: 20, color: Colors.white, margin: const EdgeInsets.only(top: 30, bottom: 8)),
-                        Row(
-                          children: List.generate(4, (index) => Container(
-                            margin: const EdgeInsets.only(right: 12),
-                            width: 60,
-                            height: 60,
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                          )),
-                        ),
-                      ],
+                          Container(
+                            height: 68,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                          ),
+                          Container(
+                            height: 68,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              error: (err, stack) => SliverFillRemaining(
-                hasScrollBody: false,
-                child: ErrorStateWidget(
-                  title: l10n.loadingError,
-                  message: err.toString().replaceAll('Exception: ', ''),
-                  onRetry: () => ref.read(todayNotifierProvider.notifier).refresh(),
+                error: (err, stack) => SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: ErrorStateWidget(
+                    title: l10n.loadingError,
+                    message: err.toString().replaceAll('Exception: ', ''),
+                    onRetry: () => ref.read(todayNotifierProvider.notifier).refresh(),
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TodayKpiStrip extends StatelessWidget {
+  final int overdueCount;
+  final int todayCount;
+  final int tomorrowCount;
+
+  const _TodayKpiStrip({
+    required this.overdueCount,
+    required this.todayCount,
+    required this.tomorrowCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    Widget kpiCard({
+      required String label,
+      required int value,
+      required Color accent,
+      required bool highlight,
+    }) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: highlight ? accent.withValues(alpha: 0.08) : theme.cardColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: highlight ? accent.withValues(alpha: 0.30) : theme.dividerColor,
+              width: 1,
             ),
-          ],
-        )),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$value',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: value > 0 ? accent : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+      child: Row(
+        children: [
+          kpiCard(
+            label: l10n.kpiOverdue,
+            value: overdueCount,
+            accent: theme.colorScheme.error,
+            highlight: overdueCount > 0,
+          ),
+          const SizedBox(width: 8),
+          kpiCard(
+            label: l10n.kpiToday,
+            value: todayCount,
+            accent: theme.colorScheme.primary,
+            highlight: false,
+          ),
+          const SizedBox(width: 8),
+          kpiCard(
+            label: l10n.kpiTomorrow,
+            value: tomorrowCount,
+            accent: theme.colorScheme.onSurface,
+            highlight: false,
+          ),
+        ],
       ),
     );
   }

@@ -7,8 +7,17 @@ import 'package:pocketcrm/core/localization/l10n_extension.dart';
 
 class VoiceNoteSheet extends ConsumerStatefulWidget {
   final String contactId;
+  final String? companyId;
+  final String? opportunityId;
+  final VoidCallback? onSaved;
 
-  const VoiceNoteSheet({super.key, required this.contactId});
+  const VoiceNoteSheet({
+    super.key,
+    this.contactId = '',
+    this.companyId,
+    this.opportunityId,
+    this.onSaved,
+  });
 
   @override
   ConsumerState<VoiceNoteSheet> createState() => _VoiceNoteSheetState();
@@ -54,8 +63,9 @@ class _VoiceNoteSheetState extends ConsumerState<VoiceNoteSheet>
 
       if (next.status == VoiceNoteStatus.idle && previous?.status == VoiceNoteStatus.transcribing) {
          if (mounted) {
+            widget.onSaved?.call();
             Navigator.of(context).pop();
-            SnackbarHelper.showSuccess(context, 'Voice note saved');
+            SnackbarHelper.showSuccess(context, context.l10n.noteSaved);
          }
       }
     });
@@ -341,16 +351,16 @@ class _VoiceNoteSheetState extends ConsumerState<VoiceNoteSheet>
           },
         ),
         const SizedBox(height: 24),
-        ElevatedButton(
+        FilledButton(
           onPressed: () async {
             if (!await DemoUtils.checkDemoAction(context, ref)) return;
-            ref
-                .read(voiceNoteNotifierProvider.notifier)
-                .saveNote(widget.contactId, _textController.text.trim());
+            ref.read(voiceNoteNotifierProvider.notifier).saveNote(
+                  widget.contactId,
+                  _textController.text.trim(),
+                  companyId: widget.companyId,
+                  opportunityId: widget.opportunityId,
+                );
           },
-          style: ElevatedButton.styleFrom(
-             padding: const EdgeInsets.symmetric(vertical: 16),
-          ),
           child: Text(l10n.saveAsNote),
         ),
         const SizedBox(height: 8),

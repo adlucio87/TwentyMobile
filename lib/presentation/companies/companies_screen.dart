@@ -1,21 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/providers.dart';
-import 'package:pocketcrm/presentation/shared/linked_contacts_widget.dart';
-import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
+import 'package:pocketcrm/core/localization/l10n_extension.dart';
+import 'package:pocketcrm/core/utils/demo_utils.dart';
+import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
-
-import 'package:pocketcrm/domain/models/company.dart';
+import 'package:pocketcrm/presentation/shared/linked_contacts_widget.dart';
+import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
 import 'package:pocketcrm/presentation/shared/snackbar_helper.dart';
-import 'package:pocketcrm/core/utils/demo_utils.dart';
-import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/presentation/shared/swipe_action_wrapper.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
-import 'dart:async';
 
 class CompaniesScreen extends ConsumerStatefulWidget {
   const CompaniesScreen({super.key});
@@ -53,7 +51,7 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
 
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
+    _debounce = Timer(const Duration(milliseconds: 400), () {
       ref.read(companiesProvider.notifier).search(query);
     });
   }
@@ -61,28 +59,38 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final companiesAsync = ref.watch(companiesProvider);
+    final count = companiesAsync.valueOrNull?.length;
 
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            hintText: l10n.searchCompanies,
-            prefixIcon: const Icon(Icons.search),
-            contentPadding: const EdgeInsets.symmetric(vertical: 0),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide.none,
-            ),
-            filled: true,
-            fillColor: Theme.of(context).brightness == Brightness.dark
-                ? Theme.of(context).colorScheme.surfaceContainerHighest
-                : Colors.white,
-          ),
-          onChanged: _onSearchChanged,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Text(l10n.companies),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              TwentyPillBadge(
+                label: '$count',
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ],
         ),
-        actions: const [],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: ConstrainedContent(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: TwentySearchField(
+                controller: _searchController,
+                hintText: l10n.searchCompanies,
+                onChanged: _onSearchChanged,
+              ),
+            ),
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.addCompany,
@@ -92,200 +100,196 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
             showModalBottomSheet(
               context: context,
               isScrollControlled: true,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
               builder: (context) => const AddCompanySheet(),
             );
           }
         },
         child: const Icon(Icons.add),
       ),
-      body: ConstrainedContent(child: companiesAsync.when(
-        data: (companies) {
-          if (companies.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: () async => ref.refresh(companiesProvider.future),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.7,
-                  child: EmptyStateWidget(
-                    icon: Icons.business,
-                    title: l10n.noCompaniesFound,
-                    message: l10n.noCompaniesInDatabase,
+      body: ConstrainedContent(
+        child: companiesAsync.when(
+          data: (companies) {
+            if (companies.isEmpty) {
+              return RefreshIndicator(
+                onRefresh: () async => ref.refresh(companiesProvider.future),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.65,
+                    child: EmptyStateWidget(
+                      icon: Icons.business_outlined,
+                      title: l10n.noCompaniesFound,
+                      message: l10n.noCompaniesInDatabase,
+                    ),
                   ),
                 ),
-              ),
-            );
-          }
-          final notifier = ref.read(companiesProvider.notifier);
-          return RefreshIndicator(
-            onRefresh: () async => ref.refresh(companiesProvider.future),
-            child: ListView.separated(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: companies.length + 1, // +1 for footer
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                // Footer: spinner while more pages exist (same as the contacts list)
-                if (index == companies.length) {
-                  if (notifier.hasNextPage) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }
-                final company = companies[index];
-                final bgColor = ColorUtils.avatarColor(company.name);
-                return SwipeActionWrapper(
-                  itemKey: ValueKey('company_${company.id}'),
-                  confirmTitle: l10n.deleteCompany,
-                  confirmMessage:
-                      l10n.deleteCompanyConfirmMessage(company.name),
-                  onDelete: () async {
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    try {
-                      await ref
-                          .read(companiesProvider.notifier)
-                          .deleteCompany(company.id);
-                    } catch (e) {
-                      if (context.mounted) {
-                        SnackbarHelper.showError(
-                          context,
-                          '${l10n.errorDuringDeletion}: ${e.toString().replaceAll('Exception: ', '')}',
-                        );
-                      }
-                    }
-                  },
-                  onEdit: () async {
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    if (context.mounted) {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(20),
-                          ),
+              );
+            }
+            final notifier = ref.read(companiesProvider.notifier);
+            return RefreshIndicator(
+              onRefresh: () async => ref.refresh(companiesProvider.future),
+              child: ListView.separated(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 88),
+                itemCount: companies.length + 1,
+                separatorBuilder: (context, index) => const SizedBox(height: 6),
+                itemBuilder: (context, index) {
+                  if (index == companies.length) {
+                    if (notifier.hasNextPage) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
-                        builder: (context) => EditCompanySheet(company: company),
                       );
                     }
-                  },
-                  child: Card(
-                    child: ListTile(
-                    onTap: () => context.push('/companies/${company.id}'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
-                    ),
-                    leading: Hero(
-                      tag: 'company-logo-${company.id}',
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: bgColor.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
-                          image: company.logoUrl != null && company.logoUrl!.isNotEmpty
-                              ? DecorationImage(
-                                  image: CachedNetworkImageProvider(company.logoUrl!),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                        ),
-                        child: company.logoUrl == null || company.logoUrl!.isEmpty
-                            ? Center(
-                                child: Text(
-                                  company.name.isNotEmpty ? company.name[0].toUpperCase() : '?',
-                                  style: TextStyle(
-                                    color: bgColor,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                              )
-                            : null,
-                      ),
-                    ),
-                    title: Text(
-                      company.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        if (company.domainName != null)
-                          Text(
-                            company.domainName!,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
+                    return const SizedBox.shrink();
+                  }
+                  final company = companies[index];
+                  return SwipeActionWrapper(
+                    itemKey: ValueKey('company_${company.id}'),
+                    confirmTitle: l10n.deleteCompany,
+                    confirmMessage:
+                        l10n.deleteCompanyConfirmMessage(company.name),
+                    onDelete: () async {
+                      if (!await DemoUtils.checkDemoAction(context, ref)) return;
+                      try {
+                        await ref
+                            .read(companiesProvider.notifier)
+                            .deleteCompany(company.id);
+                      } catch (e) {
+                        if (context.mounted) {
+                          SnackbarHelper.showError(
+                            context,
+                            '${l10n.errorDuringDeletion}: ${e.toString().replaceAll('Exception: ', '')}',
+                          );
+                        }
+                      }
+                    },
+                    onEdit: () async {
+                      if (!await DemoUtils.checkDemoAction(context, ref)) return;
+                      if (context.mounted) {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (context) =>
+                              EditCompanySheet(company: company),
+                        );
+                      }
+                    },
+                    child: Card(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => context.push('/companies/${company.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
                           ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            if (company.industry != null) ...[
-                              Icon(
-                                Icons.category,
-                                size: 12,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.6),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                company.industry!,
-                                style: Theme.of(context).textTheme.bodySmall,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Hero(
+                                tag: 'company-logo-${company.id}',
+                                child: TwentyAvatar(
+                                  label: company.name,
+                                  imageUrl: company.logoUrl,
+                                  size: 42,
+                                  isSquare: true,
+                                  fallbackIcon: Icons.business,
+                                ),
                               ),
                               const SizedBox(width: 12),
-                            ],
-                            if (company.employeesCount != null) ...[
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      company.name,
+                                      style: theme.textTheme.titleMedium,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (company.domainName != null ||
+                                        company.industry != null ||
+                                        company.employeesCount != null) ...[
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          if (company.domainName != null)
+                                            Text(
+                                              company.domainName!,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: theme.colorScheme.primary,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          if (company.industry != null)
+                                            Text(
+                                              company.industry!,
+                                              style: theme.textTheme.bodySmall,
+                                            ),
+                                          if (company.employeesCount != null)
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.people_outline,
+                                                  size: 13,
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  '${company.employeesCount}',
+                                                  style:
+                                                      theme.textTheme.bodySmall,
+                                                ),
+                                              ],
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                    const SizedBox(height: 6),
+                                    LinkedContactsWidget(
+                                      entityId: company.id,
+                                      type: LinkedContactType.company,
+                                      isCompact: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
                               Icon(
-                                Icons.people,
-                                size: 12,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.6),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${company.employeesCount}',
-                                style: Theme.of(context).textTheme.bodySmall,
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.45),
                               ),
                             ],
-                          ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        LinkedContactsWidget(
-                          entityId: company.id,
-                          type: LinkedContactType.company,
-                          isCompact: true,
-                        ),
-                      ],
+                      ),
                     ),
-                    trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
-                  ),
-                ));
-              },
-            ),
-          );
-        },
-        loading: () => const ListSkeleton(),
-        error: (err, stack) => ErrorStateWidget(
-          title: l10n.loadingError,
-          message: err.toString().replaceAll('Exception: ', ''),
-          onRetry: () => ref.invalidate(companiesProvider),
+                  );
+                },
+              ),
+            );
+          },
+          loading: () => const ListSkeleton(),
+          error: (err, stack) => ErrorStateWidget(
+            title: l10n.loadingError,
+            message: err.toString().replaceAll('Exception: ', ''),
+            onRetry: () => ref.invalidate(companiesProvider),
+          ),
         ),
-      )),
+      ),
     );
   }
 }
@@ -320,7 +324,7 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 24,
         right: 24,
-        top: 24,
+        top: 12,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -329,23 +333,19 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.newCompany,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ],
+              Text(
+                l10n.newCompany,
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.companyName),
-                validator: (v) => v?.trim().isEmpty == true ? (l10n.requiredField) : null,
+                validator: (v) =>
+                    v?.trim().isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _domainController,
                 decoration: InputDecoration(
@@ -357,57 +357,26 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: Colors.red.shade700,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: TextStyle(
-                            color: Colors.red.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                TwentyErrorBanner(message: _errorMessage!),
               ],
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: _isLoading
                     ? null
                     : () async {
-                        setState(() {
-                          _errorMessage = null;
-                        });
+                        setState(() => _errorMessage = null);
                         if (_formKey.currentState!.validate()) {
-                          setState(() {
-                            _isLoading = true;
-                          });
-
+                          setState(() => _isLoading = true);
                           final navigator = Navigator.of(context);
-
                           try {
                             await ref
                                 .read(companiesProvider.notifier)
                                 .addCompany(
                                   name: _nameController.text.trim(),
-                                  domainName: _domainController.text.trim().isNotEmpty
-                                      ? _domainController.text.trim()
-                                      : null,
+                                  domainName:
+                                      _domainController.text.trim().isNotEmpty
+                                          ? _domainController.text.trim()
+                                          : null,
                                 );
 
                             if (context.mounted) {
@@ -421,11 +390,9 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
                             if (mounted) {
                               String errorMsg = e.toString();
                               if (errorMsg.contains('Exception:')) {
-                                errorMsg = errorMsg
-                                    .replaceAll('Exception:', '')
-                                    .trim();
+                                errorMsg =
+                                    errorMsg.replaceAll('Exception:', '').trim();
                               }
-
                               setState(() {
                                 _isLoading = false;
                                 _errorMessage = errorMsg;
@@ -442,7 +409,7 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
                       )
                     : Text(l10n.saveCompany),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -472,7 +439,8 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.company.name);
-    _domainController = TextEditingController(text: widget.company.domainName ?? '');
+    _domainController =
+        TextEditingController(text: widget.company.domainName ?? '');
   }
 
   @override
@@ -490,7 +458,7 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 24,
         right: 24,
-        top: 24,
+        top: 12,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -499,23 +467,19 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.editCompany,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ],
+              Text(
+                l10n.editCompany,
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.companyName),
-                validator: (v) => v?.trim().isEmpty == true ? (l10n.requiredField) : null,
+                validator: (v) =>
+                    v?.trim().isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _domainController,
                 decoration: InputDecoration(
@@ -527,49 +491,17 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: Colors.red.shade700,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: TextStyle(
-                            color: Colors.red.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                TwentyErrorBanner(message: _errorMessage!),
               ],
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: _isLoading
                     ? null
                     : () async {
-                        setState(() {
-                          _errorMessage = null;
-                        });
+                        setState(() => _errorMessage = null);
                         if (_formKey.currentState!.validate()) {
-                          setState(() {
-                            _isLoading = true;
-                          });
-
+                          setState(() => _isLoading = true);
                           final navigator = Navigator.of(context);
-
                           try {
                             await ref
                                 .read(companiesProvider.notifier)
@@ -590,11 +522,9 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
                             if (mounted) {
                               String errorMsg = e.toString();
                               if (errorMsg.contains('Exception:')) {
-                                errorMsg = errorMsg
-                                    .replaceAll('Exception:', '')
-                                    .trim();
+                                errorMsg =
+                                    errorMsg.replaceAll('Exception:', '').trim();
                               }
-
                               setState(() {
                                 _isLoading = false;
                                 _errorMessage = errorMsg;
@@ -611,7 +541,7 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
                       )
                     : Text(l10n.saveChanges),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -619,4 +549,3 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
     );
   }
 }
-

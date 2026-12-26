@@ -9,6 +9,7 @@ String getContactsQuery(String customFields) => '''
               emails { primaryEmail }
               phones { primaryPhoneNumber primaryPhoneCallingCode }
               avatarUrl
+              jobTitle
               company { id name }
               createdAt
               updatedAt
@@ -52,6 +53,7 @@ String getContactsByCompanyQuery(String customFields) => '''
               emails { primaryEmail }
               phones { primaryPhoneNumber primaryPhoneCallingCode }
               avatarUrl
+              jobTitle
               company { id name }
               createdAt
               updatedAt
@@ -231,6 +233,19 @@ String getCompanyByIdQuery(String customFields) => '''
     ''';
 
 // Note Queries and Mutations
+const String getNotesByOpportunityQuery = r'''
+      query GetNotesByOpportunity($opportunityId: UUID!) {
+        noteTargets(filter: { targetOpportunityId: { eq: $opportunityId } },
+                    orderBy: { createdAt: DescNullsLast }) {
+          edges {
+            node {
+              note { id bodyV2 { blocknote } createdAt updatedAt }
+            }
+          }
+        }
+      }
+    ''';
+
 const String getNotesByCompanyQuery = r'''
       query GetNotesByCompany($companyId: UUID!) {
         noteTargets(filter: { targetCompanyId: { eq: $companyId } },

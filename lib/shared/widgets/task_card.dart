@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/theme/app_colors.dart';
 import 'package:pocketcrm/domain/models/task.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,15 +62,15 @@ class TaskCard extends StatelessWidget {
     final isCompleted = task.completed == true;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       decoration: BoxDecoration(
         color: isOverdue && !isCompleted
-            ? theme.colorScheme.error.withValues(alpha: 0.08)
+            ? theme.colorScheme.error.withValues(alpha: 0.06)
             : theme.cardColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isOverdue && !isCompleted
-              ? theme.colorScheme.error.withValues(alpha: 0.3)
+              ? theme.colorScheme.error.withValues(alpha: 0.30)
               : theme.dividerColor,
         ),
       ),
@@ -76,63 +78,77 @@ class TaskCard extends StatelessWidget {
         container: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(12.0),
+            padding: const EdgeInsets.fromLTRB(8, 10, 14, 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Transform.scale(
-                  scale: 1.2,
+                  scale: 1.1,
                   child: Checkbox(
                     value: isCompleted,
                     semanticLabel: isCompleted
                         ? 'Mark "${task.title}" as incomplete'
                         : 'Mark "${task.title}" as complete',
-                    onChanged: onToggleCompletion,
+                    onChanged: onToggleCompletion == null
+                        ? null
+                        : (val) {
+                            HapticFeedback.lightImpact();
+                            onToggleCompletion!(val);
+                          },
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
                     ),
+                    side: BorderSide(
+                      color: isOverdue && !isCompleted
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.6),
+                      width: 1.5,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                    const SizedBox(height: 8),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 300),
-                      style: theme.textTheme.titleMedium!.copyWith(
-                        decoration: isCompleted ? TextDecoration.lineThrough : null,
-                        color: isCompleted
-                            ? theme.textTheme.bodySmall?.color
-                            : theme.textTheme.titleMedium?.color,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: 8),
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 220),
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          decoration:
+                              isCompleted ? TextDecoration.lineThrough : null,
+                          color: isCompleted
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        child: Text(task.title),
                       ),
-                      child: Text(task.title),
-                    ),
-                    const SizedBox(height: 6),
-                    _buildSubtitle(context, isCompleted),
-                  ],
+                      const SizedBox(height: 5),
+                      _buildSubtitle(context, isCompleted),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
 
   Widget _buildSubtitle(BuildContext context, bool isCompleted) {
     final theme = Theme.of(context);
-    final secondaryColor = theme.textTheme.bodySmall?.color ?? theme.colorScheme.onSurfaceVariant;
-    
+    final secondaryColor = theme.colorScheme.onSurfaceVariant;
+
     final plainBody = _extractPlainText(task.body);
     final hasBody = plainBody.isNotEmpty;
-    
-    final hasContact = task.contactId != null && task.contactName != null && task.contactName!.isNotEmpty;
+    final hasContact = task.contactId != null &&
+        task.contactName != null &&
+        task.contactName!.isNotEmpty;
     final hasDate = task.dueAt != null;
 
     if (!hasBody && !hasContact && !hasDate) {
@@ -142,15 +158,18 @@ class TaskCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasDate) ...[
-          _buildDateRow(context, isCompleted, secondaryColor),
-          const SizedBox(height: 6),
-        ],
-        if (hasContact) ...[
-          _buildContactRow(context, secondaryColor),
-          const SizedBox(height: 6),
-        ],
-        if (hasBody)
+        if (hasDate || hasContact)
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (hasDate) _buildDateRow(context, isCompleted, secondaryColor),
+              if (hasContact) _buildContactRow(context, secondaryColor),
+            ],
+          ),
+        if (hasBody) ...[
+          if (hasDate || hasContact) const SizedBox(height: 6),
           Text(
             plainBody,
             maxLines: 2,
@@ -160,12 +179,18 @@ class TaskCard extends StatelessWidget {
               fontSize: 13,
             ),
           ),
+        ],
       ],
     );
   }
 
-  Widget _buildDateRow(BuildContext context, bool isCompleted, Color secondaryColor) {
+  Widget _buildDateRow(
+    BuildContext context,
+    bool isCompleted,
+    Color secondaryColor,
+  ) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final date = task.dueAt!.toLocal();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -173,23 +198,20 @@ class TaskCard extends StatelessWidget {
     final hasTime = date.hour != 0 || date.minute != 0;
 
     Color dateColor = secondaryColor;
-    FontWeight dateWeight = FontWeight.w400;
+    FontWeight dateWeight = FontWeight.w500;
 
     if (!isCompleted) {
       final difference = dueDay.difference(today).inDays;
       if (difference < 0 || (difference == 0 && hasTime && date.isBefore(now))) {
-        dateColor = theme.colorScheme.error; // Overdue
+        dateColor = theme.colorScheme.error;
         dateWeight = FontWeight.w600;
       } else if (difference == 0 && !hasTime) {
-        dateColor = theme.colorScheme.error; // Today, no time
+        dateColor = theme.colorScheme.error;
         dateWeight = FontWeight.w600;
       } else if (difference == 0) {
-        dateColor = Colors.orange.shade700; // Today with time
-        dateWeight = FontWeight.w500;
+        dateColor = isDark ? AppColors.darkWarning : AppColors.lightWarning;
+        dateWeight = FontWeight.w600;
       }
-    } else {
-      dateColor = secondaryColor;
-      dateWeight = FontWeight.w400;
     }
 
     String dateStr;
@@ -201,25 +223,31 @@ class TaskCard extends StatelessWidget {
     } else if (diffDays == -1) {
       dateStr = 'Yesterday';
     } else {
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
       dateStr = '${months[date.month - 1]} ${date.day}';
     }
 
-    final timeStr = hasTime ? ' · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}' : '';
+    final timeStr = hasTime
+        ? ' · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}'
+        : '';
 
     return FutureBuilder<SharedPreferences>(
       future: SharedPreferences.getInstance(),
       builder: (context, snapshot) {
         bool hasNotification = false;
         if (snapshot.hasData) {
-          hasNotification = snapshot.data!.getBool('task_notif_${task.id}') ?? true;
+          hasNotification =
+              snapshot.data!.getBool('task_notif_${task.id}') ?? true;
         }
 
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             ExcludeSemantics(
-              child: Icon(Icons.calendar_today, size: 14, color: dateColor),
+              child: Icon(Icons.calendar_today, size: 13, color: dateColor),
             ),
             const SizedBox(width: 4),
             Text(
@@ -230,12 +258,12 @@ class TaskCard extends StatelessWidget {
               ),
             ),
             if (hasTime && hasNotification) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               ExcludeSemantics(
                 child: Icon(
-                  Icons.notifications_active,
+                  Icons.notifications_active_outlined,
                   size: 13,
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                 ),
               ),
             ],
@@ -246,62 +274,74 @@ class TaskCard extends StatelessWidget {
   }
 
   Widget _buildContactRow(BuildContext context, Color secondaryColor) {
-    final targetLabel = task.targetType == 'company' ? 'Company' : 'Contact';
+    final theme = Theme.of(context);
+    final targetLabel = task.targetType == 'company'
+        ? 'Company'
+        : (task.targetType == 'opportunity' ? 'Opportunity' : 'Contact');
+
+    VoidCallback? onNavigate;
+    if (task.targetType == 'person' || task.targetType == null) {
+      onNavigate = () => context.push('/contacts/${task.contactId}');
+    } else if (task.targetType == 'company') {
+      onNavigate = () => context.push('/companies/${task.contactId}');
+    } else if (task.targetType == 'opportunity') {
+      onNavigate = () => context.push('/opportunities/${task.contactId}');
+    }
+
     return Semantics(
       button: true,
       label: '$targetLabel: ${task.contactName}',
       child: InkWell(
-        onTap: task.targetType == 'person' || task.targetType == null
-            ? () => context.push('/contacts/${task.contactId}')
-            : task.targetType == 'company'
-                ? () => context.push('/companies/${task.contactId}')
-                : null, // Opportunities don't have a detail screen yet
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 2.0),
+        onTap: onNavigate,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: theme.dividerColor, width: 1),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 10,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: task.targetType == 'opportunity'
-                  ? Icon(
-                      Icons.monetization_on_outlined,
-                      size: 12,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    )
-                  : task.targetType == 'company'
-                    ? Icon(
-                        Icons.business,
-                        size: 12,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      )
-                    : Text(
-                        _getInitials(task.contactName!),
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 6),
+              if (task.targetType == 'opportunity')
+                Icon(
+                  Icons.monetization_on_outlined,
+                  size: 13,
+                  color: theme.colorScheme.primary,
+                )
+              else if (task.targetType == 'company')
+                Icon(
+                  Icons.business_outlined,
+                  size: 13,
+                  color: theme.colorScheme.primary,
+                )
+              else
+                Text(
+                  _getInitials(task.contactName!),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              const SizedBox(width: 5),
               Flexible(
                 child: Text(
                   task.contactName!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: secondaryColor,
-                  fontWeight: FontWeight.w500,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }

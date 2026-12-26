@@ -23,6 +23,8 @@ import 'package:pocketcrm/presentation/onboarding/otp_screen.dart';
 import 'package:pocketcrm/presentation/dynamic_objects/custom_objects_screen.dart';
 import 'package:pocketcrm/presentation/dynamic_objects/dynamic_list_screen.dart';
 import 'package:pocketcrm/presentation/dynamic_objects/dynamic_detail_screen.dart';
+import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
+import 'package:pocketcrm/presentation/opportunities/opportunity_detail_screen.dart';
 
 part 'router.g.dart';
 
@@ -182,6 +184,15 @@ GoRouter appRouter(AppRouterRef ref) {
             path: '/companies/:id',
             builder: (context, state) =>
                 CompanyDetailScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/opportunities',
+            builder: (context, state) => const OpportunitiesScreen(),
+          ),
+          GoRoute(
+            path: '/opportunities/:id',
+            builder: (context, state) =>
+                OpportunityDetailScreen(id: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/tasks',

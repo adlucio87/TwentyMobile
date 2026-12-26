@@ -419,7 +419,18 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 }
 
 class AddTaskSheet extends ConsumerStatefulWidget {
-  const AddTaskSheet({super.key});
+  final String? initialContactId;
+  final String? initialCompanyId;
+  final String? initialOpportunityId;
+  final String? initialTargetName;
+
+  const AddTaskSheet({
+    super.key,
+    this.initialContactId,
+    this.initialCompanyId,
+    this.initialOpportunityId,
+    this.initialTargetName,
+  });
 
   @override
   ConsumerState<AddTaskSheet> createState() => AddTaskSheetState();
@@ -435,6 +446,17 @@ class AddTaskSheetState extends ConsumerState<AddTaskSheet> {
   bool _notifyReminder = true;
   bool _isLoading = false;
   String? _errorMessage;
+
+  bool get _hasPresetTarget =>
+      widget.initialContactId != null ||
+      widget.initialCompanyId != null ||
+      widget.initialOpportunityId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedContactId = widget.initialContactId;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -473,39 +495,72 @@ class AddTaskSheetState extends ConsumerState<AddTaskSheet> {
                     v?.trim().isEmpty == true ? (l10n.requiredField) : null,
               ),
               const SizedBox(height: 16),
-              contactsAsync.when(
-                data: (contacts) => Autocomplete<Contact>(
-                  optionsBuilder: (TextEditingValue textEditingValue) {
-                    if (textEditingValue.text.isEmpty) {
-                      return const Iterable<Contact>.empty();
-                    }
-                    return contacts.where((Contact contact) {
-                      final fullName = '${contact.firstName} ${contact.lastName}'.toLowerCase();
-                      return fullName.contains(textEditingValue.text.toLowerCase());
-                    });
-                  },
-                  displayStringForOption: (Contact option) => '${option.firstName} ${option.lastName}',
-                  onSelected: (Contact selection) {
-                    setState(() {
-                      _selectedContactId = selection.id;
-                    });
-                  },
-                  fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
-                    return TextFormField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      onEditingComplete: onEditingComplete,
-                      enabled: !_isLoading,
-                      decoration: const InputDecoration(
-                        labelText: 'Search and link contact',
-                        hintText: 'Start typing name...',
+              if (_hasPresetTarget && widget.initialTargetName != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        widget.initialOpportunityId != null
+                            ? Icons.monetization_on_outlined
+                            : (widget.initialCompanyId != null
+                                ? Icons.business_outlined
+                                : Icons.person_outline),
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                    );
-                  },
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${l10n.linkedTo}: ${widget.initialTargetName}',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                contactsAsync.when(
+                  data: (contacts) => Autocomplete<Contact>(
+                    optionsBuilder: (TextEditingValue textEditingValue) {
+                      if (textEditingValue.text.isEmpty) {
+                        return const Iterable<Contact>.empty();
+                      }
+                      return contacts.where((Contact contact) {
+                        final fullName = '${contact.firstName} ${contact.lastName}'.toLowerCase();
+                        return fullName.contains(textEditingValue.text.toLowerCase());
+                      });
+                    },
+                    displayStringForOption: (Contact option) => '${option.firstName} ${option.lastName}',
+                    onSelected: (Contact selection) {
+                      setState(() {
+                        _selectedContactId = selection.id;
+                      });
+                    },
+                    fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
+                      return TextFormField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        onEditingComplete: onEditingComplete,
+                        enabled: !_isLoading,
+                        decoration: const InputDecoration(
+                          labelText: 'Search and link contact',
+                          hintText: 'Start typing name...',
+                        ),
+                      );
+                    },
+                  ),
+                  loading: () => const CircularProgressIndicator(),
+                  error: (err, stack) => Text('Contacts error: $err'),
                 ),
-                loading: () => const CircularProgressIndicator(),
-                error: (err, stack) => Text('Contacts error: $err'),
-              ),
               authMethodAsync.when(
                 data: (method) {
                   if (method == 'api_key') {
@@ -584,26 +639,28 @@ class AddTaskSheetState extends ConsumerState<AddTaskSheet> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                      Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                            _errorMessage!,
-                          style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: _isLoading
                     ? null
                     : () async {
@@ -616,11 +673,13 @@ class AddTaskSheetState extends ConsumerState<AddTaskSheet> {
                             final newTask = await ref
                                 .read(tasksProvider.notifier)
                                 .addTask(
-                                _titleController.text.trim(),
-                              contactId: _selectedContactId,
-                              assigneeId: _selectedAssigneeId,
-                              dueAt: _selectedDueDate,
-                              );
+                                  _titleController.text.trim(),
+                                  contactId: _selectedContactId,
+                                  companyId: widget.initialCompanyId,
+                                  opportunityId: widget.initialOpportunityId,
+                                  assigneeId: _selectedAssigneeId,
+                                  dueAt: _selectedDueDate,
+                                );
                                 
                             final prefs = await SharedPreferences.getInstance();
                             await prefs.setBool('task_notif_${newTask.id}', _notifyReminder);
@@ -924,26 +983,28 @@ class EditTaskSheetState extends ConsumerState<EditTaskSheet> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                      Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                            _errorMessage!,
-                          style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 32),
-              ElevatedButton(
+              const SizedBox(height: 28),
+              FilledButton(
                 onPressed: _isLoading
                     ? null
                     : () async {

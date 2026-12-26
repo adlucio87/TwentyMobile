@@ -74,3 +74,17 @@ class Contact with _$Contact {
     );
   }
 }
+
+extension ContactFieldsX on Contact {
+  String? get jobTitle {
+    final val = customFields['jobTitle'];
+    if (val is String && val.trim().isNotEmpty) return val.trim();
+    return null;
+  }
+
+  String? get city {
+    final val = customFields['city'];
+    if (val is String && val.trim().isNotEmpty) return val.trim();
+    return null;
+  }
+}

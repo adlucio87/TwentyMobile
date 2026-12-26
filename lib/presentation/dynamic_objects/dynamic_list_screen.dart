@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/dynamic_object_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
+import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/domain/models/dynamic_record.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/presentation/dynamic_objects/dynamic_form_screen.dart';
-import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
-import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
+import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
+import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
 
 /// Generic list screen for any dynamic object type
@@ -25,6 +26,7 @@ class DynamicListScreen extends ConsumerStatefulWidget {
 
 class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
   Timer? _debounce;
+  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -36,6 +38,7 @@ class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -50,14 +53,12 @@ class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
 
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
+    _debounce = Timer(const Duration(milliseconds: 400), () {
       ref.read(dynamicObjectListProvider(widget.objectType).notifier).search(query);
     });
   }
 
-  /// Try to extract a subtitle from record data
   String _getSubtitle(DynamicRecord record, ObjectMetadata? metadata) {
-    // Try to find a secondary text field
     if (metadata == null) return '';
     final textFields = metadata.fields
         .where((f) => f.isActive && f.type.toUpperCase() == 'TEXT' && f.name != 'name')
@@ -66,41 +67,58 @@ class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
       final value = record.data[field.name];
       if (value is String && value.isNotEmpty) return value;
     }
-    // Try date
     if (record.createdAt != null) {
-      return 'Created on ${record.createdAt!.day}/${record.createdAt!.month}/${record.createdAt!.year}';
+      return '${record.createdAt!.day}/${record.createdAt!.month}/${record.createdAt!.year}';
     }
     return '';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
     final recordsAsync = ref.watch(dynamicObjectListProvider(widget.objectType));
     final metadataAsync = ref.watch(workspaceMetadataProvider);
 
-    // Get the label for this object type
     final objectMetadata = metadataAsync.valueOrNull
         ?.where((m) => m.nameSingular == widget.objectType)
         .firstOrNull;
     final title = objectMetadata?.labelPlural ?? widget.objectType;
+    final count = recordsAsync.valueOrNull?.length;
 
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          decoration: InputDecoration(
-            hintText: 'Search $title...',
-            prefixIcon: const Icon(Icons.search),
-            contentPadding: const EdgeInsets.symmetric(vertical: 0),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide.none,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            filled: true,
-            fillColor: Theme.of(context).brightness == Brightness.dark
-                ? Theme.of(context).colorScheme.surfaceContainerHighest
-                : Colors.white,
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              TwentyPillBadge(
+                label: '$count',
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: ConstrainedContent(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: TwentySearchField(
+                controller: _searchController,
+                hintText: '$title...',
+                onChanged: _onSearchChanged,
+              ),
+            ),
           ),
-          onChanged: _onSearchChanged,
         ),
       ),
       body: ConstrainedContent(
@@ -109,109 +127,118 @@ class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
             if (records.isEmpty) {
               return RefreshIndicator(
                 onRefresh: () async {
-                  await ref.read(dynamicObjectListProvider(widget.objectType).notifier).refresh();
+                  await ref
+                      .read(dynamicObjectListProvider(widget.objectType).notifier)
+                      .refresh();
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.7,
+                    height: MediaQuery.of(context).size.height * 0.65,
                     child: EmptyStateWidget(
                       icon: Icons.dataset_outlined,
-                      title: 'No records',
-                      message: 'There are no records for $title.',
+                      title: l10n.records,
+                      message: l10n.noResultsMatchSearch,
                     ),
                   ),
                 ),
               );
             }
 
-            final notifier = ref.read(dynamicObjectListProvider(widget.objectType).notifier);
+            final notifier =
+                ref.read(dynamicObjectListProvider(widget.objectType).notifier);
 
             return RefreshIndicator(
-              onRefresh: () async {
-                await notifier.refresh();
-              },
+              onRefresh: () async => notifier.refresh(),
               child: ListView.separated(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: records.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 6),
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 88),
                 itemBuilder: (context, index) {
                   if (index == records.length) {
                     if (notifier.hasMore) {
                       return const Padding(
                         padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       );
                     }
                     return const SizedBox.shrink();
                   }
 
                   final record = records[index];
-                  final bgColor = ColorUtils.avatarColor(record.displayName);
                   final subtitle = _getSubtitle(record, objectMetadata);
 
                   return Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => context.push(
+                        '/objects/${widget.objectType}/${record.id}',
                       ),
-                      leading: CircleAvatar(
-                        radius: 24,
-                        backgroundColor: bgColor.withValues(alpha: 0.2),
-                        child: Text(
-                          record.displayName.isNotEmpty
-                              ? record.displayName[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(
-                            color: bgColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            TwentyAvatar(
+                              label: record.displayName,
+                              size: 42,
+                              isSquare: true,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    record.displayName,
+                                    style: theme.textTheme.titleMedium,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (subtitle.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      subtitle,
+                                      style: theme.textTheme.bodySmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 19),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                if (objectMetadata != null) {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (context) => DynamicFormScreen(
+                                        metadata: objectMetadata,
+                                        existingRecord: record,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.45),
+                            ),
+                          ],
                         ),
                       ),
-                      title: Text(
-                        record.displayName,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      subtitle: subtitle.isNotEmpty
-                          ? Text(
-                              subtitle,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            )
-                          : null,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20),
-                            onPressed: () {
-                              if (objectMetadata != null) {
-                                Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (context) => DynamicFormScreen(
-                                    metadata: objectMetadata,
-                                    existingRecord: record,
-                                  ),
-                                ));
-                              }
-                            },
-                          ),
-                          Icon(
-                            Icons.chevron_right,
-                            size: 20,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                      onTap: () {
-                        context.push('/objects/${widget.objectType}/${record.id}');
-                      },
                     ),
                   );
                 },
@@ -220,22 +247,28 @@ class _DynamicListScreenState extends ConsumerState<DynamicListScreen> {
           },
           loading: () => const ListSkeleton(),
           error: (err, _) => ErrorStateWidget(
-            title: 'Loading error',
+            title: l10n.loadingError,
             message: err.toString(),
-            onRetry: () => ref.read(dynamicObjectListProvider(widget.objectType).notifier).refresh(),
+            onRetry: () => ref
+                .read(dynamicObjectListProvider(widget.objectType).notifier)
+                .refresh(),
           ),
         ),
       ),
-      floatingActionButton: objectMetadata != null ? FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (context) => DynamicFormScreen(
-              metadata: objectMetadata,
-            ),
-          ));
-        },
-        child: const Icon(Icons.add),
-      ) : null,
+      floatingActionButton: objectMetadata != null
+          ? FloatingActionButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => DynamicFormScreen(
+                      metadata: objectMetadata,
+                    ),
+                  ),
+                );
+              },
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 }

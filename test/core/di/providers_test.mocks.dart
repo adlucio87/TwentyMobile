@@ -11,6 +11,7 @@ import 'package:mockito/src/dummies.dart' as _i8;
 import 'package:pocketcrm/domain/models/company.dart' as _i3;
 import 'package:pocketcrm/domain/models/contact.dart' as _i2;
 import 'package:pocketcrm/domain/models/note.dart' as _i4;
+import 'package:pocketcrm/domain/models/opportunity.dart' as _i12;
 import 'package:pocketcrm/domain/models/task.dart' as _i5;
 import 'package:pocketcrm/domain/models/workflow.dart' as _i10;
 import 'package:pocketcrm/domain/models/workflow_run.dart' as _i11;
@@ -48,6 +49,11 @@ class _FakeNote_2 extends _i1.SmartFake implements _i4.Note {
 
 class _FakeTask_3 extends _i1.SmartFake implements _i5.Task {
   _FakeTask_3(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeOpportunity_4 extends _i1.SmartFake implements _i12.Opportunity {
+  _FakeOpportunity_4(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -439,14 +445,29 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
           as _i7.Future<List<_i4.Note>>);
 
   @override
+  _i7.Future<List<_i4.Note>> getNotesByOpportunity(String? opportunityId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getNotesByOpportunity, [opportunityId]),
+            returnValue: _i7.Future<List<_i4.Note>>.value(<_i4.Note>[]),
+            returnValueForMissingStub: _i7.Future<List<_i4.Note>>.value(
+              <_i4.Note>[],
+            ),
+          )
+          as _i7.Future<List<_i4.Note>>);
+
+  @override
   _i7.Future<_i4.Note> createNote({
-    required String? contactId,
+    String? contactId = '',
+    String? companyId,
+    String? opportunityId,
     required String? body,
     DateTime? dueAt,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#createNote, [], {
               #contactId: contactId,
+              #companyId: companyId,
+              #opportunityId: opportunityId,
               #body: body,
               #dueAt: dueAt,
             }),
@@ -455,6 +476,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
                 this,
                 Invocation.method(#createNote, [], {
                   #contactId: contactId,
+                  #companyId: companyId,
+                  #opportunityId: opportunityId,
                   #body: body,
                   #dueAt: dueAt,
                 }),
@@ -465,6 +488,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
                 this,
                 Invocation.method(#createNote, [], {
                   #contactId: contactId,
+                  #companyId: companyId,
+                  #opportunityId: opportunityId,
                   #body: body,
                   #dueAt: dueAt,
                 }),
@@ -569,6 +594,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
     String? body,
     DateTime? dueAt,
     String? contactId,
+    String? companyId,
+    String? opportunityId,
     String? assigneeId,
   }) =>
       (super.noSuchMethod(
@@ -577,6 +604,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
               #body: body,
               #dueAt: dueAt,
               #contactId: contactId,
+              #companyId: companyId,
+              #opportunityId: opportunityId,
               #assigneeId: assigneeId,
             }),
             returnValue: _i7.Future<_i5.Task>.value(
@@ -587,6 +616,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
                   #body: body,
                   #dueAt: dueAt,
                   #contactId: contactId,
+                  #companyId: companyId,
+                  #opportunityId: opportunityId,
                   #assigneeId: assigneeId,
                 }),
               ),
@@ -599,6 +630,8 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
                   #body: body,
                   #dueAt: dueAt,
                   #contactId: contactId,
+                  #companyId: companyId,
+                  #opportunityId: opportunityId,
                   #assigneeId: assigneeId,
                 }),
               ),
@@ -741,4 +774,215 @@ class MockCRMRepository extends _i1.Mock implements _i6.CRMRepository {
             ),
           )
           as _i7.Future<List<_i11.WorkflowRun>>);
+
+  @override
+  _i7.Future<
+    ({
+      List<_i12.Opportunity> opportunities,
+      String? endCursor,
+      bool hasNextPage,
+    })
+  >
+  getOpportunities({
+    String? search,
+    String? companyId,
+    String? pointOfContactId,
+    int? pageSize = 50,
+    String? after,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getOpportunities, [], {
+              #search: search,
+              #companyId: companyId,
+              #pointOfContactId: pointOfContactId,
+              #pageSize: pageSize,
+              #after: after,
+            }),
+            returnValue:
+                _i7.Future<
+                  ({
+                    List<_i12.Opportunity> opportunities,
+                    String? endCursor,
+                    bool hasNextPage,
+                  })
+                >.value((
+                  opportunities: <_i12.Opportunity>[],
+                  endCursor: null,
+                  hasNextPage: false,
+                )),
+            returnValueForMissingStub:
+                _i7.Future<
+                  ({
+                    List<_i12.Opportunity> opportunities,
+                    String? endCursor,
+                    bool hasNextPage,
+                  })
+                >.value((
+                  opportunities: <_i12.Opportunity>[],
+                  endCursor: null,
+                  hasNextPage: false,
+                )),
+          )
+          as _i7.Future<
+            ({
+              List<_i12.Opportunity> opportunities,
+              String? endCursor,
+              bool hasNextPage,
+            })
+          >);
+
+  @override
+  _i7.Future<_i12.Opportunity> getOpportunityById(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#getOpportunityById, [id]),
+            returnValue: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(#getOpportunityById, [id]),
+              ),
+            ),
+            returnValueForMissingStub: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(#getOpportunityById, [id]),
+              ),
+            ),
+          )
+          as _i7.Future<_i12.Opportunity>);
+
+  @override
+  _i7.Future<_i12.Opportunity> createOpportunity({
+    required String? name,
+    int? amountMicros,
+    String? currencyCode = 'EUR',
+    String? stage = 'NEW',
+    DateTime? closeDate,
+    String? companyId,
+    String? pointOfContactId,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#createOpportunity, [], {
+              #name: name,
+              #amountMicros: amountMicros,
+              #currencyCode: currencyCode,
+              #stage: stage,
+              #closeDate: closeDate,
+              #companyId: companyId,
+              #pointOfContactId: pointOfContactId,
+            }),
+            returnValue: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(#createOpportunity, [], {
+                  #name: name,
+                  #amountMicros: amountMicros,
+                  #currencyCode: currencyCode,
+                  #stage: stage,
+                  #closeDate: closeDate,
+                  #companyId: companyId,
+                  #pointOfContactId: pointOfContactId,
+                }),
+              ),
+            ),
+            returnValueForMissingStub: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(#createOpportunity, [], {
+                  #name: name,
+                  #amountMicros: amountMicros,
+                  #currencyCode: currencyCode,
+                  #stage: stage,
+                  #closeDate: closeDate,
+                  #companyId: companyId,
+                  #pointOfContactId: pointOfContactId,
+                }),
+              ),
+            ),
+          )
+          as _i7.Future<_i12.Opportunity>);
+
+  @override
+  _i7.Future<_i12.Opportunity> updateOpportunity(
+    String? id, {
+    String? name,
+    int? amountMicros,
+    String? currencyCode,
+    String? stage,
+    DateTime? closeDate,
+    bool? clearCloseDate = false,
+    String? companyId,
+    bool? clearCompany = false,
+    String? pointOfContactId,
+    bool? clearPointOfContact = false,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #updateOpportunity,
+              [id],
+              {
+                #name: name,
+                #amountMicros: amountMicros,
+                #currencyCode: currencyCode,
+                #stage: stage,
+                #closeDate: closeDate,
+                #clearCloseDate: clearCloseDate,
+                #companyId: companyId,
+                #clearCompany: clearCompany,
+                #pointOfContactId: pointOfContactId,
+                #clearPointOfContact: clearPointOfContact,
+              },
+            ),
+            returnValue: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(
+                  #updateOpportunity,
+                  [id],
+                  {
+                    #name: name,
+                    #amountMicros: amountMicros,
+                    #currencyCode: currencyCode,
+                    #stage: stage,
+                    #closeDate: closeDate,
+                    #clearCloseDate: clearCloseDate,
+                    #companyId: companyId,
+                    #clearCompany: clearCompany,
+                    #pointOfContactId: pointOfContactId,
+                    #clearPointOfContact: clearPointOfContact,
+                  },
+                ),
+              ),
+            ),
+            returnValueForMissingStub: _i7.Future<_i12.Opportunity>.value(
+              _FakeOpportunity_4(
+                this,
+                Invocation.method(
+                  #updateOpportunity,
+                  [id],
+                  {
+                    #name: name,
+                    #amountMicros: amountMicros,
+                    #currencyCode: currencyCode,
+                    #stage: stage,
+                    #closeDate: closeDate,
+                    #clearCloseDate: clearCloseDate,
+                    #companyId: companyId,
+                    #clearCompany: clearCompany,
+                    #pointOfContactId: pointOfContactId,
+                    #clearPointOfContact: clearPointOfContact,
+                  },
+                ),
+              ),
+            ),
+          )
+          as _i7.Future<_i12.Opportunity>);
+
+  @override
+  _i7.Future<void> deleteOpportunity(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteOpportunity, [id]),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
+          )
+          as _i7.Future<void>);
 }

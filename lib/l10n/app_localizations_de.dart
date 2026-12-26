@@ -927,6 +927,158 @@ class AppLocalizationsDe extends AppLocalizations {
   String get clearFilters => 'Filter zurücksetzen';
 
   @override
+  String get navOpportunities => 'Chancen';
+
+  @override
+  String get customizeNav => 'Leiste anpassen';
+
+  @override
+  String get customizeNavSubtitle =>
+      'Bis zu 3 Verknüpfungen für die untere Leiste wählen';
+
+  @override
+  String get pinnedTabs => 'In der Leiste fixiert';
+
+  @override
+  String get availableTabs => 'Verfügbare Einträge';
+
+  @override
+  String get maxTabsReached => 'Maximal 3 Verknüpfungen in der Leiste';
+
+  @override
+  String get standardObjects => 'Workspace';
+
+  @override
+  String get myObjectsOnly => 'Nur eigene';
+
+  @override
+  String fieldsCount(int count) {
+    return '$count Felder';
+  }
+
+  @override
+  String get resetDefault => 'Zurücksetzen';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get message => 'Nachricht';
+
+  @override
+  String get overviewTab => 'Details';
+
+  @override
+  String get activityTab => 'Aktivität';
+
+  @override
+  String get dealsTab => 'Chancen';
+
+  @override
+  String get moreActions => 'Weitere Aktionen';
+
+  @override
+  String get noDetailsAvailable => 'Keine weiteren Details';
+
+  @override
+  String get justNow => 'Gerade eben';
+
+  @override
+  String minutesAgo(int count) {
+    return 'vor $count Min.';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return 'vor $count Std.';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return 'vor $count Tg.';
+  }
+
+  @override
+  String get yesterday => 'Gestern';
+
+  @override
+  String get openWebsite => 'Website';
+
+  @override
+  String get opportunities => 'Verkaufschancen';
+
+  @override
+  String get opportunityDetails => 'Chancendetails';
+
+  @override
+  String get searchOpportunities => 'Chancen durchsuchen...';
+
+  @override
+  String get noOpportunitiesFound => 'Keine Chancen gefunden';
+
+  @override
+  String get addOpportunity => 'Chance hinzufügen';
+
+  @override
+  String get editOpportunity => 'Chance bearbeiten';
+
+  @override
+  String get deleteOpportunity => 'Chance löschen';
+
+  @override
+  String deleteOpportunityConfirmMessage(String name) {
+    return 'Möchten Sie $name wirklich löschen?\nDies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String get opportunityName => 'Name';
+
+  @override
+  String get amount => 'Betrag';
+
+  @override
+  String get currency => 'Währung';
+
+  @override
+  String get stage => 'Phase';
+
+  @override
+  String get closeDate => 'Abschlussdatum';
+
+  @override
+  String get pointOfContact => 'Ansprechpartner';
+
+  @override
+  String get pipelineView => 'Pipeline';
+
+  @override
+  String get listView => 'Liste';
+
+  @override
+  String get moveStage => 'Phase ändern';
+
+  @override
+  String get totalValue => 'Gesamt';
+
+  @override
+  String get opportunityCreated => 'Chance erstellt';
+
+  @override
+  String get opportunityUpdated => 'Chance aktualisiert';
+
+  @override
+  String get opportunityDeleted => 'Chance gelöscht';
+
+  @override
+  String get kpiOverdue => 'Überfällig';
+
+  @override
+  String get kpiToday => 'Heute';
+
+  @override
+  String get kpiTomorrow => 'Morgen';
+
+  @override
   String get scanCameraUnavailable =>
       'Kamera nicht verfügbar. Erlaube den Zugriff in den Einstellungen oder wähle ein Foto aus der Galerie.';
 

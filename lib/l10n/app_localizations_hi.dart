@@ -920,6 +920,158 @@ class AppLocalizationsHi extends AppLocalizations {
   String get clearFilters => 'फ़िल्टर साफ़ करें';
 
   @override
+  String get navOpportunities => 'अवसर';
+
+  @override
+  String get customizeNav => 'नेविगेशन कस्टमाइज़ करें';
+
+  @override
+  String get customizeNavSubtitle =>
+      'नीचे की पट्टी के लिए अधिकतम 3 शॉर्टकट चुनें';
+
+  @override
+  String get pinnedTabs => 'पिन किए गए';
+
+  @override
+  String get availableTabs => 'उपलब्ध विकल्प';
+
+  @override
+  String get maxTabsReached => 'अधिकतम 3 शॉर्टकट अनुमत हैं';
+
+  @override
+  String get standardObjects => 'वर्कस्पेस';
+
+  @override
+  String get myObjectsOnly => 'केवल कस्टम';
+
+  @override
+  String fieldsCount(int count) {
+    return '$count फ़ील्ड';
+  }
+
+  @override
+  String get resetDefault => 'डिफ़ॉल्ट रीसेट करें';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get message => 'संदेश';
+
+  @override
+  String get overviewTab => 'विवरण';
+
+  @override
+  String get activityTab => 'गतिविधि';
+
+  @override
+  String get dealsTab => 'अवसर';
+
+  @override
+  String get moreActions => 'अधिक विकल्प';
+
+  @override
+  String get noDetailsAvailable => 'कोई अतिरिक्त विवरण नहीं';
+
+  @override
+  String get justNow => 'अभी';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count मि. पहले';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count घं. पहले';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '$count दि. पहले';
+  }
+
+  @override
+  String get yesterday => 'कल';
+
+  @override
+  String get openWebsite => 'वेबसाइट';
+
+  @override
+  String get opportunities => 'अवसर';
+
+  @override
+  String get opportunityDetails => 'अवसर विवरण';
+
+  @override
+  String get searchOpportunities => 'अवसर खोजें...';
+
+  @override
+  String get noOpportunitiesFound => 'कोई अवसर नहीं मिला';
+
+  @override
+  String get addOpportunity => 'नया अवसर जोड़ें';
+
+  @override
+  String get editOpportunity => 'अवसर संपादित करें';
+
+  @override
+  String get deleteOpportunity => 'अवसर हटाएं';
+
+  @override
+  String deleteOpportunityConfirmMessage(String name) {
+    return 'क्या आप वाकई $name को हटाना चाहते हैं?\nयह क्रिया पूर्ववत नहीं की जा सकती।';
+  }
+
+  @override
+  String get opportunityName => 'अवसर का नाम';
+
+  @override
+  String get amount => 'राशि';
+
+  @override
+  String get currency => 'मुद्रा';
+
+  @override
+  String get stage => 'चरण';
+
+  @override
+  String get closeDate => 'समाप्ति तिथि';
+
+  @override
+  String get pointOfContact => 'मुख्य संपर्क';
+
+  @override
+  String get pipelineView => 'पाइपलाइन';
+
+  @override
+  String get listView => 'सूची';
+
+  @override
+  String get moveStage => 'चरण बदलें';
+
+  @override
+  String get totalValue => 'कुल';
+
+  @override
+  String get opportunityCreated => 'अवसर बनाया गया';
+
+  @override
+  String get opportunityUpdated => 'अवसर अपडेट किया गया';
+
+  @override
+  String get opportunityDeleted => 'अवसर हटाया गया';
+
+  @override
+  String get kpiOverdue => 'अतिदेय';
+
+  @override
+  String get kpiToday => 'आज';
+
+  @override
+  String get kpiTomorrow => 'कल';
+
+  @override
   String get scanCameraUnavailable =>
       'कैमरा उपलब्ध नहीं है। सेटिंग्स में अनुमति दें या गैलरी से फ़ोटो चुनें।';
 

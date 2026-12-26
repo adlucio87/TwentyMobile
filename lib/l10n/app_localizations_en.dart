@@ -918,6 +918,158 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearFilters => 'Clear filters';
 
   @override
+  String get navOpportunities => 'Opportunities';
+
+  @override
+  String get customizeNav => 'Customize bar';
+
+  @override
+  String get customizeNavSubtitle =>
+      'Choose up to 3 shortcuts for the bottom navigation bar';
+
+  @override
+  String get pinnedTabs => 'Pinned in bottom bar';
+
+  @override
+  String get availableTabs => 'Available shortcuts';
+
+  @override
+  String get maxTabsReached => 'Maximum 3 shortcuts in the bottom bar';
+
+  @override
+  String get standardObjects => 'Workspace';
+
+  @override
+  String get myObjectsOnly => 'Custom only';
+
+  @override
+  String fieldsCount(int count) {
+    return '$count fields';
+  }
+
+  @override
+  String get resetDefault => 'Reset defaults';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get message => 'Message';
+
+  @override
+  String get overviewTab => 'Details';
+
+  @override
+  String get activityTab => 'Activity';
+
+  @override
+  String get dealsTab => 'Deals';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get noDetailsAvailable => 'No additional details';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String minutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get openWebsite => 'Website';
+
+  @override
+  String get opportunities => 'Opportunities';
+
+  @override
+  String get opportunityDetails => 'Opportunity Details';
+
+  @override
+  String get searchOpportunities => 'Search opportunities...';
+
+  @override
+  String get noOpportunitiesFound => 'No opportunities found';
+
+  @override
+  String get addOpportunity => 'Add Opportunity';
+
+  @override
+  String get editOpportunity => 'Edit Opportunity';
+
+  @override
+  String get deleteOpportunity => 'Delete Opportunity';
+
+  @override
+  String deleteOpportunityConfirmMessage(String name) {
+    return 'Are you sure you want to delete $name?\nThis action cannot be undone.';
+  }
+
+  @override
+  String get opportunityName => 'Deal name';
+
+  @override
+  String get amount => 'Amount';
+
+  @override
+  String get currency => 'Currency';
+
+  @override
+  String get stage => 'Stage';
+
+  @override
+  String get closeDate => 'Close date';
+
+  @override
+  String get pointOfContact => 'Point of contact';
+
+  @override
+  String get pipelineView => 'Pipeline';
+
+  @override
+  String get listView => 'List';
+
+  @override
+  String get moveStage => 'Change stage';
+
+  @override
+  String get totalValue => 'Total';
+
+  @override
+  String get opportunityCreated => 'Opportunity created';
+
+  @override
+  String get opportunityUpdated => 'Opportunity updated';
+
+  @override
+  String get opportunityDeleted => 'Opportunity deleted';
+
+  @override
+  String get kpiOverdue => 'Overdue';
+
+  @override
+  String get kpiToday => 'Due today';
+
+  @override
+  String get kpiTomorrow => 'Tomorrow';
+
+  @override
   String get scanCameraUnavailable =>
       'Camera unavailable. Allow access in Settings, or pick a photo from the gallery.';
 
@@ -1841,6 +1993,158 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get clearFilters => 'Clear filters';
+
+  @override
+  String get navOpportunities => 'Opportunities';
+
+  @override
+  String get customizeNav => 'Customize bar';
+
+  @override
+  String get customizeNavSubtitle =>
+      'Choose up to 3 shortcuts for the bottom navigation bar';
+
+  @override
+  String get pinnedTabs => 'Pinned in bottom bar';
+
+  @override
+  String get availableTabs => 'Available shortcuts';
+
+  @override
+  String get maxTabsReached => 'Maximum 3 shortcuts in the bottom bar';
+
+  @override
+  String get standardObjects => 'Workspace';
+
+  @override
+  String get myObjectsOnly => 'Custom only';
+
+  @override
+  String fieldsCount(int count) {
+    return '$count fields';
+  }
+
+  @override
+  String get resetDefault => 'Reset defaults';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get message => 'Message';
+
+  @override
+  String get overviewTab => 'Details';
+
+  @override
+  String get activityTab => 'Activity';
+
+  @override
+  String get dealsTab => 'Deals';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get noDetailsAvailable => 'No additional details';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String minutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get openWebsite => 'Website';
+
+  @override
+  String get opportunities => 'Opportunities';
+
+  @override
+  String get opportunityDetails => 'Opportunity Details';
+
+  @override
+  String get searchOpportunities => 'Search opportunities...';
+
+  @override
+  String get noOpportunitiesFound => 'No opportunities found';
+
+  @override
+  String get addOpportunity => 'Add Opportunity';
+
+  @override
+  String get editOpportunity => 'Edit Opportunity';
+
+  @override
+  String get deleteOpportunity => 'Delete Opportunity';
+
+  @override
+  String deleteOpportunityConfirmMessage(String name) {
+    return 'Are you sure you want to delete $name?\nThis action cannot be undone.';
+  }
+
+  @override
+  String get opportunityName => 'Deal name';
+
+  @override
+  String get amount => 'Amount';
+
+  @override
+  String get currency => 'Currency';
+
+  @override
+  String get stage => 'Stage';
+
+  @override
+  String get closeDate => 'Close date';
+
+  @override
+  String get pointOfContact => 'Point of contact';
+
+  @override
+  String get pipelineView => 'Pipeline';
+
+  @override
+  String get listView => 'List';
+
+  @override
+  String get moveStage => 'Change stage';
+
+  @override
+  String get totalValue => 'Total';
+
+  @override
+  String get opportunityCreated => 'Opportunity created';
+
+  @override
+  String get opportunityUpdated => 'Opportunity updated';
+
+  @override
+  String get opportunityDeleted => 'Opportunity deleted';
+
+  @override
+  String get kpiOverdue => 'Overdue';
+
+  @override
+  String get kpiToday => 'Due today';
+
+  @override
+  String get kpiTomorrow => 'Tomorrow';
 
   @override
   String get scanCameraUnavailable =>

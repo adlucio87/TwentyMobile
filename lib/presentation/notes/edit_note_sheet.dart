@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/domain/models/note.dart';
 import 'package:pocketcrm/presentation/shared/snackbar_helper.dart';
@@ -11,12 +12,14 @@ class EditNoteSheet extends ConsumerStatefulWidget {
   final Note note;
   final String? companyId;
   final String? contactId;
+  final String? opportunityId;
 
   const EditNoteSheet({
     super.key,
     required this.note,
     this.companyId,
     this.contactId,
+    this.opportunityId,
   });
 
   @override
@@ -100,8 +103,8 @@ class _EditNoteSheetState extends ConsumerState<EditNoteSheet> {
                 border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 32),
-            ElevatedButton(
+            const SizedBox(height: 28),
+            FilledButton(
               onPressed: _isLoading ? null : _saveNote,
               child: _isLoading
                   ? const SizedBox(
@@ -138,6 +141,10 @@ class _EditNoteSheetState extends ConsumerState<EditNoteSheet> {
               widget.note.id,
               text,
             );
+      } else if (widget.opportunityId != null) {
+        await ref
+            .read(opportunityNotesProvider(widget.opportunityId!).notifier)
+            .updateNote(widget.note.id, text);
       }
 
       if (mounted) {

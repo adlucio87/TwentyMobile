@@ -178,6 +178,8 @@ class TwentyTaskRepository {
     String? body,
     DateTime? dueAt,
     String? contactId,
+    String? companyId,
+    String? opportunityId,
     String? assigneeId,
   }) async {
     const String mutation = createTaskMutation;
@@ -213,20 +215,29 @@ class TwentyTaskRepository {
     final QueryResult result = await _base.mutateWithRefresh(options);
     _base.handleResultException(result);
 
-    if (contactId != null) {
+    if (contactId != null || companyId != null || opportunityId != null) {
       final taskId = result.data?['createTask']?['id'];
       if (taskId != null) {
         const String targetMutation = createTaskTargetMutation;
-        final targetInput = {'taskId': taskId, 'targetPersonId': contactId};
-        final MutationOptions targetOptions = MutationOptions(
-          document: parseString(targetMutation),
-          variables: {'input': targetInput},
-        );
-        final targetResult = await _base.mutateWithRefresh(targetOptions);
-        if (targetResult.hasException) {
-          debugPrint(
-            'Warning: Failed to link task to contact: ${targetResult.exception}',
+        final targetInput = <String, dynamic>{'taskId': taskId};
+        if (contactId != null && contactId.isNotEmpty) {
+          targetInput['targetPersonId'] = contactId;
+        } else if (companyId != null && companyId.isNotEmpty) {
+          targetInput['targetCompanyId'] = companyId;
+        } else if (opportunityId != null && opportunityId.isNotEmpty) {
+          targetInput['targetOpportunityId'] = opportunityId;
+        }
+        if (targetInput.length > 1) {
+          final MutationOptions targetOptions = MutationOptions(
+            document: parseString(targetMutation),
+            variables: {'input': targetInput},
           );
+          final targetResult = await _base.mutateWithRefresh(targetOptions);
+          if (targetResult.hasException) {
+            debugPrint(
+              'Warning: Failed to link task target: ${targetResult.exception}',
+            );
+          }
         }
       }
     }

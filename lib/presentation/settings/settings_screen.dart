@@ -16,6 +16,7 @@ import 'package:pocketcrm/core/localization/locale_provider.dart';
 import 'package:pocketcrm/presentation/shared/language_button.dart';
 import 'package:pocketcrm/core/config/app_config.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
+import 'package:pocketcrm/shared/customize_nav_sheet.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -284,7 +285,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.tune_rounded),
+            title: Text(l10n.customizeNav),
+            subtitle: Text(l10n.customizeNavSubtitle),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => CustomizeNavSheet.show(context),
+          ),
+          const SizedBox(height: 24),
           Text(
             l10n.applicationTheme,
             style: const TextStyle(

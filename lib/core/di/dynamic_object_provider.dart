@@ -12,7 +12,7 @@ part 'dynamic_object_provider.g.dart';
 
 /// Blacklisted objects that are already managed natively by the app
 const _nativeObjects = {
-  'person', 'company', 'task', 'note', 'noteTarget', 'taskTarget',
+  'person', 'company', 'opportunity', 'task', 'note', 'noteTarget', 'taskTarget',
   'workspaceMember', 'workflow', 'message', 'messageChannel',
   'messageParticipant', 'attachment', 'favorite', 'view', 'viewField',
   'viewSort', 'viewFilter', 'webhook', 'calendarEvent', 'calendarChannel',

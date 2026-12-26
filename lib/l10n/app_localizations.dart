@@ -1857,6 +1857,288 @@ abstract class AppLocalizations {
   /// **'Clear filters'**
   String get clearFilters;
 
+  /// No description provided for @navOpportunities.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunities'**
+  String get navOpportunities;
+
+  /// No description provided for @customizeNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize bar'**
+  String get customizeNav;
+
+  /// No description provided for @customizeNavSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to 3 shortcuts for the bottom navigation bar'**
+  String get customizeNavSubtitle;
+
+  /// No description provided for @pinnedTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned in bottom bar'**
+  String get pinnedTabs;
+
+  /// No description provided for @availableTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Available shortcuts'**
+  String get availableTabs;
+
+  /// No description provided for @maxTabsReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum 3 shortcuts in the bottom bar'**
+  String get maxTabsReached;
+
+  /// No description provided for @standardObjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get standardObjects;
+
+  /// No description provided for @myObjectsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom only'**
+  String get myObjectsOnly;
+
+  /// No description provided for @fieldsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} fields'**
+  String fieldsCount(int count);
+
+  /// No description provided for @resetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset defaults'**
+  String get resetDefault;
+
+  /// No description provided for @whatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get whatsapp;
+
+  /// No description provided for @message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get message;
+
+  /// No description provided for @overviewTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get overviewTab;
+
+  /// No description provided for @activityTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activityTab;
+
+  /// No description provided for @dealsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Deals'**
+  String get dealsTab;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActions;
+
+  /// No description provided for @noDetailsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional details'**
+  String get noDetailsAvailable;
+
+  /// No description provided for @justNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get justNow;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String minutesAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String hoursAgo(int count);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String daysAgo(int count);
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @openWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get openWebsite;
+
+  /// No description provided for @opportunities.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunities'**
+  String get opportunities;
+
+  /// No description provided for @opportunityDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity Details'**
+  String get opportunityDetails;
+
+  /// No description provided for @searchOpportunities.
+  ///
+  /// In en, this message translates to:
+  /// **'Search opportunities...'**
+  String get searchOpportunities;
+
+  /// No description provided for @noOpportunitiesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No opportunities found'**
+  String get noOpportunitiesFound;
+
+  /// No description provided for @addOpportunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Opportunity'**
+  String get addOpportunity;
+
+  /// No description provided for @editOpportunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Opportunity'**
+  String get editOpportunity;
+
+  /// No description provided for @deleteOpportunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Opportunity'**
+  String get deleteOpportunity;
+
+  /// No description provided for @deleteOpportunityConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete {name}?\nThis action cannot be undone.'**
+  String deleteOpportunityConfirmMessage(String name);
+
+  /// No description provided for @opportunityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Deal name'**
+  String get opportunityName;
+
+  /// No description provided for @amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amount;
+
+  /// No description provided for @currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currency;
+
+  /// No description provided for @stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage'**
+  String get stage;
+
+  /// No description provided for @closeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Close date'**
+  String get closeDate;
+
+  /// No description provided for @pointOfContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Point of contact'**
+  String get pointOfContact;
+
+  /// No description provided for @pipelineView.
+  ///
+  /// In en, this message translates to:
+  /// **'Pipeline'**
+  String get pipelineView;
+
+  /// No description provided for @listView.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get listView;
+
+  /// No description provided for @moveStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change stage'**
+  String get moveStage;
+
+  /// No description provided for @totalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get totalValue;
+
+  /// No description provided for @opportunityCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity created'**
+  String get opportunityCreated;
+
+  /// No description provided for @opportunityUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity updated'**
+  String get opportunityUpdated;
+
+  /// No description provided for @opportunityDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity deleted'**
+  String get opportunityDeleted;
+
+  /// No description provided for @kpiOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get kpiOverdue;
+
+  /// No description provided for @kpiToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get kpiToday;
+
+  /// No description provided for @kpiTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get kpiTomorrow;
+
   /// No description provided for @scanCameraUnavailable.
   ///
   /// In en, this message translates to:

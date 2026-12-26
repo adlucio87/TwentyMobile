@@ -533,8 +533,7 @@ class CompanyNotes extends _$CompanyNotes {
 
     final repo = await ref.read(crmRepositoryProvider.future);
     final newNote = await repo.createNote(
-      contactId:
-          '', // Usually handled differently for companies, but matching signature
+      companyId: companyId,
       body: body,
       dueAt: dueAt,
     );
@@ -827,6 +826,8 @@ class Tasks extends _$Tasks {
     String title, {
     DateTime? dueAt,
     String? contactId,
+    String? companyId,
+    String? opportunityId,
     String? assigneeId,
   }) async {
     final isDemo = await ref.read(isDemoModeProvider.future);
@@ -837,6 +838,8 @@ class Tasks extends _$Tasks {
       title: title,
       dueAt: dueAt,
       contactId: contactId,
+      companyId: companyId,
+      opportunityId: opportunityId,
       assigneeId: assigneeId,
     );
 
