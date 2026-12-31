@@ -1,6 +1,6 @@
-• Nuove Opportunità: gestisci pipeline, note e attività collegate.
-• Barra inferiore personalizzabile e design rinnovato.
-• Corretto l'accesso con email, 2FA e Google/SSO sulle versioni recenti di Twenty.
-• Scansione biglietti da visita da Contatti, ora con azienda e ruolo.
+• Il pipeline delle Opportunità usa le fasi del tuo Twenty: nomi, ordine e colori.
+• Visibili anche le fasi vuote; quelle disattivate non sono più selezionabili.
+• Conteggi e totali calcolati su tutte le opportunità, non solo sulle prime.
+• Migliore compatibilità con i workspace che hanno molti oggetti.
 
 Ti piace Venti? Lasciaci una recensione a 5 stelle! ⭐⭐⭐⭐⭐

@@ -1,6 +1,6 @@
-• Nouvelles Opportunités : gérez votre pipeline, notes et tâches associées.
-• Barre inférieure personnalisable et design modernisé.
-• Connexion par e-mail, 2FA et Google/SSO corrigée avec les versions récentes de Twenty.
-• Scan de cartes de visite depuis Contacts, avec entreprise et poste.
+• Le pipeline des Opportunités utilise les étapes de votre Twenty : noms, ordre et couleurs.
+• Les étapes vides sont visibles ; celles désactivées ne sont plus sélectionnables.
+• Nombres et totaux calculés sur toutes les opportunités, pas seulement les premières.
+• Meilleure compatibilité avec les espaces contenant de nombreux objets.
 
 Vous aimez Venti ? Laissez-nous un avis 5 étoiles ! ⭐⭐⭐⭐⭐

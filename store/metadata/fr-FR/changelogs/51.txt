@@ -1,0 +1,6 @@
+• Le pipeline des Opportunités utilise les étapes de votre Twenty : noms, ordre et couleurs.
+• Les étapes vides sont visibles ; celles désactivées ne sont plus sélectionnables.
+• Nombres et totaux calculés sur toutes les opportunités, pas seulement les premières.
+• Meilleure compatibilité avec les espaces contenant de nombreux objets.
+
+Vous aimez Venti ? Laissez-nous un avis 5 étoiles ! ⭐⭐⭐⭐⭐

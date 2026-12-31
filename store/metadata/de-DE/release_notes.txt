@@ -1,6 +1,6 @@
-• Neu: Opportunities mit Pipeline, verknüpften Notizen und Aufgaben.
-• Anpassbare untere Leiste und überarbeitetes Design.
-• Anmeldung per E-Mail, 2FA und Google/SSO mit neueren Twenty-Versionen behoben.
-• Visitenkarten-Scan in Kontakten, jetzt mit Unternehmen und Position.
+• Die Opportunities-Pipeline nutzt jetzt deine Twenty-Phasen: Namen, Reihenfolge und Farben.
+• Auch leere Phasen sind sichtbar; deaktivierte sind nicht mehr auswählbar.
+• Anzahl und Summen umfassen alle Opportunities, nicht nur die ersten.
+• Bessere Kompatibilität mit Workspaces mit vielen Objekten.
 
 Gefällt dir Venti? Hinterlasse uns eine 5-Sterne-Bewertung! ⭐⭐⭐⭐⭐

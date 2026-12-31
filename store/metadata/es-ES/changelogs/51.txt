@@ -1,0 +1,6 @@
+• El pipeline de Oportunidades usa las etapas de tu Twenty: nombres, orden y colores.
+• También se ven las etapas vacías; las desactivadas ya no se pueden elegir.
+• Recuentos y totales sobre todas las oportunidades, no solo las primeras.
+• Mejor compatibilidad con espacios de trabajo con muchos objetos.
+
+¿Te gusta Venti? ¡Déjanos una reseña de 5 estrellas! ⭐⭐⭐⭐⭐

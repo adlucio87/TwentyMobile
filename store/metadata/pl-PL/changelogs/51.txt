@@ -1,0 +1,6 @@
+• Lejek szans sprzedaży używa etapów z Twenty: nazw, kolejności i kolorów.
+• Widoczne są także puste etapy; wyłączonych nie można już wybrać.
+• Liczby i sumy obejmują wszystkie szanse, nie tylko pierwsze.
+• Lepsza zgodność z przestrzeniami roboczymi z wieloma obiektami.
+
+Podoba Ci się Venti? Zostaw nam ocenę 5 gwiazdek! ⭐⭐⭐⭐⭐

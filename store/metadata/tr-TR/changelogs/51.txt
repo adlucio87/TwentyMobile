@@ -1,0 +1,6 @@
+• Fırsatlar hattı artık Twenty aşamalarınızı kullanıyor: adlar, sıra ve renkler.
+• Boş aşamalar da görünür; devre dışı olanlar artık seçilemez.
+• Sayılar ve toplamlar yalnızca ilkleri değil, tüm fırsatları kapsar.
+• Çok sayıda nesne içeren çalışma alanlarıyla daha iyi uyumluluk.
+
+Venti'i beğendiniz mi? Bize 5 yıldızlı bir değerlendirme bırakın! ⭐⭐⭐⭐⭐

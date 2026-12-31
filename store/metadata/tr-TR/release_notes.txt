@@ -1,6 +1,6 @@
-• Yeni Fırsatlar: satış hattınızı, bağlı notları ve görevleri yönetin.
-• Özelleştirilebilir alt çubuk ve yenilenen tasarım.
-• Yeni Twenty sürümlerinde e-posta, 2FA ve Google/SSO girişi düzeltildi.
-• Kişiler'den kartvizit tarama; artık şirket ve unvan da kaydediliyor.
+• Fırsatlar hattı artık Twenty aşamalarınızı kullanıyor: adlar, sıra ve renkler.
+• Boş aşamalar da görünür; devre dışı olanlar artık seçilemez.
+• Sayılar ve toplamlar yalnızca ilkleri değil, tüm fırsatları kapsar.
+• Çok sayıda nesne içeren çalışma alanlarıyla daha iyi uyumluluk.
 
 Venti'i beğendiniz mi? Bize 5 yıldızlı bir değerlendirme bırakın! ⭐⭐⭐⭐⭐

@@ -1,0 +1,6 @@
+• The Opportunities pipeline now uses your Twenty stages: names, order and colors.
+• Empty stages are shown too; deactivated ones can no longer be selected.
+• Counts and totals cover all your opportunities, not just the first ones.
+• Better compatibility with workspaces that have many objects.
+
+Enjoying Venti? Please leave us a 5-star review! ⭐⭐⭐⭐⭐
