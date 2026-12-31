@@ -27,6 +27,8 @@ mixin _$FieldMetadata {
   String? get label => throw _privateConstructorUsedError;
   bool get isActive => throw _privateConstructorUsedError;
   bool get isCustom => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+  List<FieldOption> get options => throw _privateConstructorUsedError;
 
   /// Serializes this FieldMetadata to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -52,6 +54,8 @@ abstract class $FieldMetadataCopyWith<$Res> {
     String? label,
     bool isActive,
     bool isCustom,
+    @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+    List<FieldOption> options,
   });
 }
 
@@ -76,6 +80,7 @@ class _$FieldMetadataCopyWithImpl<$Res, $Val extends FieldMetadata>
     Object? label = freezed,
     Object? isActive = null,
     Object? isCustom = null,
+    Object? options = null,
   }) {
     return _then(
       _value.copyWith(
@@ -103,6 +108,10 @@ class _$FieldMetadataCopyWithImpl<$Res, $Val extends FieldMetadata>
                 ? _value.isCustom
                 : isCustom // ignore: cast_nullable_to_non_nullable
                       as bool,
+            options: null == options
+                ? _value.options
+                : options // ignore: cast_nullable_to_non_nullable
+                      as List<FieldOption>,
           )
           as $Val,
     );
@@ -125,6 +134,8 @@ abstract class _$$FieldMetadataImplCopyWith<$Res>
     String? label,
     bool isActive,
     bool isCustom,
+    @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+    List<FieldOption> options,
   });
 }
 
@@ -148,6 +159,7 @@ class __$$FieldMetadataImplCopyWithImpl<$Res>
     Object? label = freezed,
     Object? isActive = null,
     Object? isCustom = null,
+    Object? options = null,
   }) {
     return _then(
       _$FieldMetadataImpl(
@@ -175,6 +187,10 @@ class __$$FieldMetadataImplCopyWithImpl<$Res>
             ? _value.isCustom
             : isCustom // ignore: cast_nullable_to_non_nullable
                   as bool,
+        options: null == options
+            ? _value._options
+            : options // ignore: cast_nullable_to_non_nullable
+                  as List<FieldOption>,
       ),
     );
   }
@@ -190,7 +206,9 @@ class _$FieldMetadataImpl implements _FieldMetadata {
     this.label,
     this.isActive = true,
     this.isCustom = false,
-  });
+    @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+    final List<FieldOption> options = const [],
+  }) : _options = options;
 
   factory _$FieldMetadataImpl.fromJson(Map<String, dynamic> json) =>
       _$$FieldMetadataImplFromJson(json);
@@ -209,10 +227,18 @@ class _$FieldMetadataImpl implements _FieldMetadata {
   @override
   @JsonKey()
   final bool isCustom;
+  final List<FieldOption> _options;
+  @override
+  @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+  List<FieldOption> get options {
+    if (_options is EqualUnmodifiableListView) return _options;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_options);
+  }
 
   @override
   String toString() {
-    return 'FieldMetadata(id: $id, name: $name, type: $type, label: $label, isActive: $isActive, isCustom: $isCustom)';
+    return 'FieldMetadata(id: $id, name: $name, type: $type, label: $label, isActive: $isActive, isCustom: $isCustom, options: $options)';
   }
 
   @override
@@ -227,13 +253,22 @@ class _$FieldMetadataImpl implements _FieldMetadata {
             (identical(other.isActive, isActive) ||
                 other.isActive == isActive) &&
             (identical(other.isCustom, isCustom) ||
-                other.isCustom == isCustom));
+                other.isCustom == isCustom) &&
+            const DeepCollectionEquality().equals(other._options, _options));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, id, name, type, label, isActive, isCustom);
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    name,
+    type,
+    label,
+    isActive,
+    isCustom,
+    const DeepCollectionEquality().hash(_options),
+  );
 
   /// Create a copy of FieldMetadata
   /// with the given fields replaced by the non-null parameter values.
@@ -257,6 +292,8 @@ abstract class _FieldMetadata implements FieldMetadata {
     final String? label,
     final bool isActive,
     final bool isCustom,
+    @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+    final List<FieldOption> options,
   }) = _$FieldMetadataImpl;
 
   factory _FieldMetadata.fromJson(Map<String, dynamic> json) =
@@ -274,6 +311,9 @@ abstract class _FieldMetadata implements FieldMetadata {
   bool get isActive;
   @override
   bool get isCustom;
+  @override
+  @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
+  List<FieldOption> get options;
 
   /// Create a copy of FieldMetadata
   /// with the given fields replaced by the non-null parameter values.

@@ -6,12 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/core/utils/platform_utils.dart';
 import 'package:pocketcrm/domain/models/opportunity.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
+import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
 import 'package:pocketcrm/presentation/shared/dialog_helper.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
@@ -38,78 +38,6 @@ class OpportunityDetailScreen extends ConsumerStatefulWidget {
 class _OpportunityDetailScreenState
     extends ConsumerState<OpportunityDetailScreen> {
   int _selectedSection = 0; // 0 = Details, 1 = Notes, 2 = Tasks
-
-  void _showStagePicker(Opportunity deal) {
-    final l10n = context.l10n;
-    final stages = ref.read(opportunityStagesProvider);
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Text(
-                  l10n.moveStage,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ...stages.map((st) {
-                final selected = st == deal.stage;
-                final color = ColorUtils.stageColor(st);
-                return ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  leading: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  title: Text(Opportunity.formatStageLabel(st)),
-                  trailing: selected
-                      ? Icon(
-                          Icons.check_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        )
-                      : null,
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    if (selected) return;
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    HapticFeedback.lightImpact();
-                    try {
-                      await ref
-                          .read(opportunitiesProvider.notifier)
-                          .updateOpportunity(deal.id, stage: st);
-                      if (mounted) {
-                        SnackbarHelper.showSuccess(
-                          context,
-                          l10n.opportunityUpdated,
-                        );
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        SnackbarHelper.showError(context, '${l10n.error}: $e');
-                      }
-                    }
-                  },
-                );
-              }),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<void> _confirmDelete(Opportunity deal) async {
     final l10n = context.l10n;
@@ -273,7 +201,10 @@ class _OpportunityDetailScreenState
   Widget _buildDetail(BuildContext context, Opportunity deal) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final stageColor = ColorUtils.stageColor(deal.stage);
+    final stageColor = ref
+        .watch(opportunityStageCatalogProvider)
+        .resolve(deal.stage)
+        .displayColor;
     final closeStr = deal.closeDate != null
         ? DateFormat('d MMMM y').format(deal.closeDate!.toLocal())
         : '—';
@@ -307,11 +238,10 @@ class _OpportunityDetailScreenState
                         ),
                       ),
                       const SizedBox(width: 12),
-                      TwentyPillBadge(
-                        label: deal.stageLabel,
-                        color: stageColor,
+                      OpportunityStageBadge(
+                        stage: deal.stage,
                         icon: Icons.swap_horiz_rounded,
-                        onTap: () => _showStagePicker(deal),
+                        onTap: () => showOpportunityStagePicker(context, ref, deal),
                       ),
                     ],
                   ),
@@ -367,7 +297,7 @@ class _OpportunityDetailScreenState
                   icon: Icons.swap_horiz_rounded,
                   label: l10n.stage,
                   accentColor: stageColor,
-                  onTap: () => _showStagePicker(deal),
+                  onTap: () => showOpportunityStagePicker(context, ref, deal),
                 ),
                 TwentyQuickActionItem(
                   icon: Icons.note_add_outlined,
@@ -485,14 +415,13 @@ class _OpportunityDetailScreenState
                       leading: const Icon(Icons.flag_outlined, size: 20),
                       title: Align(
                         alignment: Alignment.centerLeft,
-                        child: TwentyPillBadge(
-                          label: deal.stageLabel,
-                          color: stageColor,
+                        child: OpportunityStageBadge(
+                          stage: deal.stage,
                         ),
                       ),
                       subtitle: Text(l10n.stage),
                       trailing: const Icon(Icons.swap_horiz_rounded, size: 18),
-                      onTap: () => _showStagePicker(deal),
+                      onTap: () => showOpportunityStagePicker(context, ref, deal),
                     ),
                     const Divider(height: 1),
                     ListTile(

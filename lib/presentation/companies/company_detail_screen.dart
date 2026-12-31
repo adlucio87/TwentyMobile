@@ -8,7 +8,6 @@ import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/core/utils/platform_utils.dart';
 import 'package:pocketcrm/domain/models/company.dart';
@@ -17,6 +16,7 @@ import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/presentation/companies/companies_screen.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
+import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
 import 'package:pocketcrm/presentation/shared/dialog_helper.dart';
 import 'package:pocketcrm/presentation/shared/edit_fields_sheet.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
@@ -691,10 +691,7 @@ class _CompanyDealsList extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 6),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: TwentyPillBadge(
-                            label: deal.stageLabel,
-                            color: ColorUtils.stageColor(deal.stage),
-                          ),
+                          child: OpportunityStageBadge(stage: deal.stage),
                         ),
                       ),
                       trailing: Text(

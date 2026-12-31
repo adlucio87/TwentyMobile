@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/opportunity.dart';
+import 'package:pocketcrm/domain/models/opportunity_stage.dart';
+import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
 import 'package:pocketcrm/presentation/shared/company_picker_bottom_sheet.dart';
 import 'package:pocketcrm/presentation/shared/contact_picker_bottom_sheet.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
@@ -35,13 +37,16 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
   late final PageController _stagePageController;
   Timer? _debounce;
   bool _isPipelineView = true;
-  int _selectedStageIndex = 0;
+
+  /// Selected stage by value: its index changes when columns are added.
+  String? _selectedStage;
 
   @override
   void initState() {
     super.initState();
     _stagePageController = PageController(viewportFraction: 0.93);
     _listScrollController.addListener(_onListScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadAllForPipeline());
   }
 
   @override
@@ -52,6 +57,31 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
     _listScrollController.dispose();
     _stagePageController.dispose();
     super.dispose();
+  }
+
+  /// Marks counts as partial while some deals are not loaded.
+  String get _countSuffix =>
+      ref.read(opportunitiesProvider.notifier).hasNextPage ? '+' : '';
+
+  void _loadAllForPipeline() {
+    if (!mounted || !_isPipelineView) return;
+    ref.read(opportunitiesProvider.notifier).loadAll();
+  }
+
+  int _stageIndex(List<OpportunityStage> stages) {
+    final index = stages.indexWhere((s) => s.value == _selectedStage);
+    return index < 0 ? 0 : index;
+  }
+
+  /// Keeps the selected stage on screen when the columns around it change.
+  void _onStagesChanged(List<OpportunityStage> stages) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_stagePageController.hasClients) return;
+      final index = _stageIndex(stages);
+      if (_stagePageController.page?.round() != index) {
+        _stagePageController.jumpToPage(index);
+      }
+    });
   }
 
   void _onListScroll() {
@@ -68,83 +98,6 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
     });
   }
 
-  void _showStagePicker(BuildContext context, Opportunity deal) {
-    final l10n = context.l10n;
-    final stages = ref.read(opportunityStagesProvider);
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Text(
-                  l10n.moveStage,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ...stages.map((st) {
-                final selected = st == deal.stage;
-                final color = ColorUtils.stageColor(st);
-                return ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  leading: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  title: Text(
-                    Opportunity.formatStageLabel(st),
-                    style: TextStyle(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: selected
-                      ? Icon(
-                          Icons.check_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        )
-                      : null,
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    if (selected) return;
-                    if (!await DemoUtils.checkDemoAction(context, ref)) return;
-                    HapticFeedback.lightImpact();
-                    try {
-                      await ref
-                          .read(opportunitiesProvider.notifier)
-                          .updateOpportunity(deal.id, stage: st);
-                      if (context.mounted) {
-                        SnackbarHelper.showSuccess(
-                          context,
-                          l10n.opportunityUpdated,
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        SnackbarHelper.showError(context, '${l10n.error}: $e');
-                      }
-                    }
-                  },
-                );
-              }),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -152,6 +105,19 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
     final dealsAsync = ref.watch(opportunitiesProvider);
     final stages = ref.watch(opportunityStagesProvider);
     final count = dealsAsync.valueOrNull?.length;
+    final countSuffix = _countSuffix;
+
+    ref.listen(opportunitiesProvider, (previous, next) {
+      if (!next.hasValue || next.isLoading) return;
+      _loadAllForPipeline();
+      // The columns are rebuilt from the first page after a search.
+      if (previous?.isLoading ?? false) {
+        _onStagesChanged(ref.read(opportunityStagesProvider));
+      }
+    });
+    ref.listen(opportunityStagesProvider, (previous, next) {
+      if (!listEquals(previous, next)) _onStagesChanged(next);
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -168,7 +134,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
             if (count != null && count > 0) ...[
               const SizedBox(width: 8),
               TwentyPillBadge(
-                label: '$count',
+                label: '$count$countSuffix',
                 color: theme.colorScheme.primary,
               ),
             ],
@@ -194,6 +160,8 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                     onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() => _isPipelineView = true);
+                      _loadAllForPipeline();
+                      _onStagesChanged(stages);
                     },
                   ),
                   _ViewModeToggleButton(
@@ -229,11 +197,10 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
         onPressed: () async {
           if (!await DemoUtils.checkDemoAction(context, ref)) return;
           if (!context.mounted) return;
-          final initialStage = _isPipelineView &&
-                  _selectedStageIndex >= 0 &&
-                  _selectedStageIndex < stages.length
-              ? stages[_selectedStageIndex]
-              : 'NEW';
+          final column =
+              _isPipelineView ? stages[_stageIndex(stages)] : null;
+          final initialStage =
+              column != null && column.isSelectable ? column.value : null;
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
@@ -281,11 +248,12 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
   Widget _buildPipelineView(
     BuildContext context,
     List<Opportunity> deals,
-    List<String> stages,
+    List<OpportunityStage> stages,
   ) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final safeSelected = _selectedStageIndex.clamp(0, stages.length - 1);
+    final selectedIndex = _stageIndex(stages);
+    final countSuffix = _countSuffix;
 
     return Column(
       children: [
@@ -299,14 +267,14 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
               final stage = stages[i];
-              final stageDeals = deals.where((d) => d.stage == stage).toList();
-              final isSelected = i == safeSelected;
-              final color = ColorUtils.stageColor(stage);
+              final stageDeals = deals.where((d) => d.stage == stage.value).toList();
+              final isSelected = i == selectedIndex;
+              final color = stage.displayColor;
 
               return GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  setState(() => _selectedStageIndex = i);
+                  setState(() => _selectedStage = stage.value);
                   _stagePageController.animateToPage(
                     i,
                     duration: const Duration(milliseconds: 240),
@@ -342,7 +310,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        Opportunity.formatStageLabel(stage),
+                        stage.label,
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight:
                               isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -353,7 +321,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '${stageDeals.length}',
+                        '${stageDeals.length}$countSuffix',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: isSelected
                               ? color
@@ -376,12 +344,12 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
             controller: _stagePageController,
             itemCount: stages.length,
             onPageChanged: (index) {
-              setState(() => _selectedStageIndex = index);
+              setState(() => _selectedStage = stages[index].value);
             },
             itemBuilder: (context, stageIdx) {
               final stage = stages[stageIdx];
-              final stageDeals = deals.where((d) => d.stage == stage).toList();
-              final stageColor = ColorUtils.stageColor(stage);
+              final stageDeals = deals.where((d) => d.stage == stage.value).toList();
+              final stageColor = stage.displayColor;
 
               double totalAmount = 0;
               String currency = 'EUR';
@@ -417,18 +385,18 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                         child: Row(
                           children: [
                             TwentyPillBadge(
-                              label: Opportunity.formatStageLabel(stage),
+                              label: stage.label,
                               color: stageColor,
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '${stageDeals.length}',
+                              '${stageDeals.length}$countSuffix',
                               style: theme.textTheme.labelMedium,
                             ),
                             const Spacer(),
                             if (totalFormatted != null)
                               Text(
-                                '${l10n.totalValue}: $totalFormatted',
+                                '${l10n.totalValue}: $totalFormatted$countSuffix',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.onSurface,
                                   fontWeight: FontWeight.w700,
@@ -467,7 +435,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                                       deal: deal,
                                       compact: true,
                                       onMoveStage: () =>
-                                          _showStagePicker(context, deal),
+                                          showOpportunityStagePicker(context, ref, deal),
                                     );
                                   },
                                 ),
@@ -536,7 +504,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
             },
             child: _OpportunityCard(
               deal: deal,
-              onMoveStage: () => _showStagePicker(context, deal),
+              onMoveStage: () => showOpportunityStagePicker(context, ref, deal),
             ),
           );
         },
@@ -599,7 +567,6 @@ class _OpportunityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final stageColor = ColorUtils.stageColor(deal.stage);
     final closeStr = deal.closeDate != null
         ? DateFormat('d MMM y').format(deal.closeDate!.toLocal())
         : null;
@@ -642,9 +609,8 @@ class _OpportunityCard extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  TwentyPillBadge(
-                    label: deal.stageLabel,
-                    color: stageColor,
+                  OpportunityStageBadge(
+                    stage: deal.stage,
                     icon: Icons.swap_horiz_rounded,
                     onTap: onMoveStage,
                   ),
@@ -710,7 +676,9 @@ class _OpportunityCard extends StatelessWidget {
 /// Create / Edit bottom sheet for an [Opportunity].
 class OpportunityFormSheet extends ConsumerStatefulWidget {
   final Opportunity? existing;
-  final String initialStage;
+
+  /// Stage preselected for a new deal, null for the workspace default.
+  final String? initialStage;
   final String? presetCompanyId;
   final String? presetCompanyName;
   final String? presetContactId;
@@ -719,7 +687,7 @@ class OpportunityFormSheet extends ConsumerStatefulWidget {
   const OpportunityFormSheet({
     super.key,
     this.existing,
-    this.initialStage = 'NEW',
+    this.initialStage,
     this.presetCompanyId,
     this.presetCompanyName,
     this.presetContactId,
@@ -736,7 +704,7 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _amountCtrl;
   late String _currency;
-  late String _stage;
+  String? _stage;
   DateTime? _closeDate;
   String? _companyId;
   String? _companyName;
@@ -774,9 +742,13 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final stages = ref.watch(opportunityStagesProvider);
-    final activeStages =
-        stages.contains(_stage) ? stages : [...stages, _stage];
+    final catalog = ref.watch(opportunityStageCatalogProvider);
+    final selectedStage = _stage ?? catalog.defaultValue;
+    final deals = ref.watch(opportunitiesProvider).valueOrNull ?? const [];
+    final stageChoices = catalog.choices(
+      deals.map((d) => d.stage),
+      current: selectedStage,
+    );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -840,13 +812,16 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
-                initialValue: _stage,
+                // The field only reads its initial value once.
+                key: ValueKey('stage_$selectedStage'),
+                initialValue: selectedStage,
+                isExpanded: true,
                 decoration: InputDecoration(labelText: l10n.stage),
-                items: activeStages
+                items: stageChoices
                     .map(
                       (s) => DropdownMenuItem(
-                        value: s,
-                        child: Text(Opportunity.formatStageLabel(s)),
+                        value: s.value,
+                        child: Text(s.label, overflow: TextOverflow.ellipsis),
                       ),
                     )
                     .toList(),
@@ -996,7 +971,8 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
           name: _nameCtrl.text.trim(),
           amountMicros: micros,
           currencyCode: _currency,
-          stage: _stage,
+          stage: _stage ??
+              ref.read(opportunityStageCatalogProvider).defaultValue,
           closeDate: _closeDate,
           companyId: _companyId,
           pointOfContactId: _contactId,
@@ -1011,7 +987,8 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
           name: _nameCtrl.text.trim(),
           amountMicros: micros,
           currencyCode: _currency,
-          stage: _stage,
+          // Unchanged stages are left out: they may have been deactivated.
+          stage: _stage == widget.existing!.stage ? null : _stage,
           closeDate: _closeDate,
           clearCloseDate: _closeDate == null,
           companyId: _companyId,

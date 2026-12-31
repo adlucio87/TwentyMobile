@@ -39,6 +39,38 @@ class ColorUtils {
     return avatarColor(stage);
   }
 
+  /// Twenty tag colors, in shades readable as text on light and dark surfaces.
+  static const Map<String, Color> _tagColors = {
+    'red': Color(0xFFEF4444),
+    'ruby': Color(0xFFE11D48),
+    'crimson': Color(0xFFDB2777),
+    'tomato': Color(0xFFE5533D),
+    'orange': Color(0xFFF97316),
+    'amber': Color(0xFFF59E0B),
+    'yellow': Color(0xFFCA9A04),
+    'lime': Color(0xFF7CB518),
+    'grass': Color(0xFF46A758),
+    'green': Color(0xFF16A34A),
+    'jade': Color(0xFF29A383),
+    'mint': Color(0xFF14B8A6),
+    'turquoise': Color(0xFF0D9488),
+    'cyan': Color(0xFF06B6D4),
+    'sky': Color(0xFF0EA5E9),
+    'blue': Color(0xFF3B82F6),
+    'iris': Color(0xFF6366F1),
+    'violet': Color(0xFF7C5CF6),
+    'purple': Color(0xFF9333EA),
+    'plum': Color(0xFFAB4ABA),
+    'pink': Color(0xFFEC4899),
+    'bronze': Color(0xFFA18072),
+    'gold': Color(0xFF978365),
+    'brown': Color(0xFFAD7F58),
+    'gray': Color(0xFF71717A),
+  };
+
+  /// Color of a Twenty tag, or null when [name] is missing or unknown.
+  static Color? tagColor(String? name) => _tagColors[name?.toLowerCase()];
+
   /// Maps Twenty CRM metadata icon identifiers (e.g. "IconBuildingSkyscraper")
   /// to crisp Material icons.
   static IconData iconFromTwentyName(String? rawIcon, {bool outlined = false}) {
